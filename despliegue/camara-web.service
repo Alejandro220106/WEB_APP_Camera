@@ -21,8 +21,11 @@ Restart=always
 RestartSec=3
 
 # --- Endurecimiento: el proceso solo puede hacer lo que necesita -------------
+# OJO: systemd NO admite comentarios al final de una línea; un "# ..." tras el
+# valor invalida la directiva completa y se ignora en silencio.
 NoNewPrivileges=yes
-ProtectSystem=strict          # todo el sistema de archivos en solo lectura
+# Todo el sistema de archivos en solo lectura.
+ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
@@ -32,11 +35,13 @@ ProtectControlGroups=yes
 RestrictNamespaces=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
-CapabilityBoundingSet=        # sin capacidades: 8080 > 1024, no necesita ser root
+# Sin capacidades: el 8080 es mayor que 1024, no necesita ser root.
+CapabilityBoundingSet=
 # Solo IPv4/IPv6 y sockets locales; nada de sockets raw ni otros protocolos.
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 SystemCallFilter=@system-service
-MemoryMax=256M                # tope de RAM: la Pi también corre MediaMTX
+# Tope de RAM: la Pi también corre MediaMTX.
+MemoryMax=256M
 
 [Install]
 WantedBy=multi-user.target
