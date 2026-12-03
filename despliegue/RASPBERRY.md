@@ -11,6 +11,15 @@ Guía para pasar de la VM de pruebas a la instalación real en el galerón.
    (`192.168.10.0/28`).
 3. Actualizar: `sudo apt update && sudo apt full-upgrade -y`.
 
+### Hardware recomendado
+
+- **Fuente oficial de 5.1 V / 3 A (USB-C, 15 W).** Por debajo de ~4.63 V la Pi baja su
+  frecuencia y la microSD puede corromperse; un cargador de teléfono no sirve.
+- **Disipador como mínimo; ventilador si va en caja cerrada.** La Pi opera con
+  ambiente de 0 a 50 °C y empieza a perder rendimiento a 80 °C en el SoC; el galerón
+  es caluroso.
+- **microSD de marca (A1/A2).** Como no se graba video, se escribe poco en ella.
+
 ## 2. MediaMTX (arm64)
 
 Descargar el binario `linux_arm64` desde las *releases* oficiales de MediaMTX,
@@ -22,9 +31,10 @@ Descargar el binario `linux_arm64` desde las *releases* oficiales de MediaMTX,
 
 En la página web de **cada** cámara:
 
-1. **Video → Substream:** códec **H.264** (no H.265: los navegadores no lo reproducen
-   por WebRTC de forma confiable), resolución 640×360 o 1280×720, **15 fps**, CBR
-   ~512–1024 kbps. El main stream no se usa.
+1. **Video → Substream:** códec **H.264** perfil **Baseline o Main, sin B-frames**
+   (ni H.265 ni B-frames se reproducen por WebRTC en los navegadores), resolución
+   640×360 o 1280×720, **15 fps**, CBR ~512–1024 kbps. El main stream no se usa.
+   **Audio desactivado:** si la cámara lo envía en AAC, WebRTC no lo admite.
 2. **Usuarios:** crear un usuario de **solo vista** con contraseña propia. La app
    nunca usa la cuenta de administrador.
 3. **Red:** IP fija `192.168.10.11` … `.14`, cambiar la contraseña de admin y
@@ -73,6 +83,14 @@ a MediaMTX, aplica el firewall e instala el servicio de la app.
 | Navegador | `http://192.168.10.x:8080` desde la LAN | 4 recuadros "En vivo" |
 | Remoto | `http://<ip-tailscale>:8080` | Igual que en la LAN |
 | Sin grabación | `ls /var/lib/mediamtx/recordings` | No existe o vacío |
+
+**Prueba de 24 horas** con las 4 cámaras abiertas: revisar cada tanto `htop`,
+`vcgencmd measure_temp` (por debajo de 80 °C) y `vcgencmd get_throttled` (debe dar
+`throttled=0x0`; otro valor indica bajo voltaje o calor). No hay mediciones publicadas
+de este escenario en una Pi 4 de 2 GB: esta prueba es la que lo confirma.
+
+**Acceso remoto:** `tailscale status` debe mostrar la conexión como *direct*. Si dice
+*relay*, el video pasa por servidores DERP con ancho de banda limitado.
 
 Con `sourceOnDemand` el estado de `/api/camaras` dice `false` mientras nadie esté mirando:
 es normal, MediaMTX solo se conecta a la cámara cuando se abre la página.

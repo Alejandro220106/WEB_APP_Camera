@@ -20,6 +20,11 @@ webrtcAddress: 127.0.0.1:8889
 webrtcLocalUDPAddress: :8189
 webrtcLocalTCPAddress: :8189
 webrtcIPsFromInterfaces: yes
+# Excluye el túnel de Tailscale de los candidatos ICE (opción disponible desde
+# MediaMTX v1.21.1). Sin esto, un navegador que también está en el tailnet elige
+# la ruta cifrada por Tailscale: en la VM de 1 CPU, tailscaled llegó al 37 % de
+# CPU y el video se atrasaba. Por la red local no hace falta ese cifrado.
+webrtcIPsFromInterfacesExcludeList: [tailscale0]
 # Con la red NAT de VirtualBox el navegador de la laptop llega por 127.0.0.1.
 # En la Raspberry Pi real esta línea se quita.
 webrtcAdditionalHosts: [127.0.0.1]

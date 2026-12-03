@@ -17,7 +17,13 @@ webrtc: yes
 webrtcAddress: 127.0.0.1:8889
 webrtcLocalUDPAddress: :8189      # medios WebRTC hacia el navegador
 webrtcLocalTCPAddress: :8189
-webrtcIPsFromInterfaces: yes      # anuncia la IP de la LAN y la de Tailscale
+webrtcIPsFromInterfaces: yes      # anuncia las IP de las interfaces (LAN)
+# El túnel de Tailscale NO se anuncia automáticamente: un equipo que esté en la LAN
+# y además en el tailnet elegiría la ruta cifrada y gastaría CPU sin necesidad.
+webrtcIPsFromInterfacesExcludeList: [tailscale0]
+# Acceso remoto por Tailscale: anunciar a mano la IP 100.x de la Pi
+# (ver con "tailscale ip -4"). Quitar el "#" y poner la IP real:
+# webrtcAdditionalHosts: [100.x.y.z]
 
 rtmp: no
 hls: no
