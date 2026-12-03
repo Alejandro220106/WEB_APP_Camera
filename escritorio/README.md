@@ -55,7 +55,7 @@ Opciones, de la más recomendable a la menos:
 
 Desactivar Smart App Control (*Seguridad de Windows → Control de aplicaciones y
 navegador*) también lo resuelve, pero **reduce la protección de todo el equipo** y en
-Windows 11 no se puede volver a activar sin reinstalar. Es una decisión del
+varias versiones de Windows 11 no se puede volver a activar sin reinstalar. Es una decisión del
 administrador del equipo; no es un paso de instalación de esta app.
 
 ## Para el equipo de desarrollo

@@ -47,22 +47,112 @@ Para pruebas se usa una VM Debian 12 que publica 4 cámaras simuladas con `ffmpe
 - Las URLs RTSP con credenciales de las cámaras viven en un `.env` que **no** se sube al repo.
 - La documentación interactiva de FastAPI (`/docs`) está desactivada.
 
-## Correr en local
+## Cómo ejecutar el proyecto, paso a paso
 
-Requisitos: Python 3.11 o superior y un MediaMTX accesible (la VM de pruebas).
+Hay tres formas de ejecutarlo. Elija según lo que necesite:
 
-```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8080 --reload
+| Quiero… | Camino | Dirección |
+|---|---|---|
+| Ver la app funcionando o mostrarla | **A. Usar la VM de pruebas** | http://127.0.0.1:8080 |
+| Cambiar código y ver el resultado al instante | **B. Correr el código en Windows** | http://127.0.0.1:8081 |
+| Instalarla en el galerón | **C. Raspberry Pi 4** | [despliegue/RASPBERRY.md](despliegue/RASPBERRY.md) |
+
+### Requisitos
+
+| Requisito | Para qué | Camino |
+|---|---|---|
+| VirtualBox + VM **OrangePi-Sim** | Simula la Raspberry Pi: corre MediaMTX con 4 cámaras falsas y la app | A y B |
+| Navegador Edge, Chrome o Firefox | Reproduce el video con WebRTC | A y B |
+| Python **3.11+** | Versión de Raspberry Pi OS Bookworm: lo que funcione aquí funciona allá | B |
+| Git | Clonar y versionar el código | B |
+| Llave SSH `id_pollera` | Entrar a la VM sin contraseña y abrir el túnel del paso B3 | B |
+
+### A. Usar la VM de pruebas
+
+1. **Encender la VM.** En PowerShell:
+   ```powershell
+   & 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe' startvm OrangePi-Sim --type headless
+   ```
+   *Por qué:* la VM hace el papel de la Raspberry Pi. `headless` la enciende sin abrir su
+   ventana, porque no se necesita su pantalla.
+2. **Esperar unos 40 segundos.** *Por qué:* al arrancar, systemd levanta MediaMTX,
+   que lanza un `ffmpeg` por cámara, y luego la app (`camara-web`). Todo es automático.
+3. **Abrir http://127.0.0.1:8080.** *Por qué:* VirtualBox redirige el puerto 8080 de la
+   laptop al 8080 de la VM, y **solo** en `127.0.0.1`: nadie más en la red Wi-Fi lo ve.
+4. **Comprobar:** los 4 recuadros dicen **"En vivo"** y http://127.0.0.1:8080/api/salud
+   responde `"estado":"ok"`.
+
+> La VM tiene **1 CPU** y ya trabaja al límite codificando las 4 cámaras falsas. Abra
+> **una sola** ventana a la vez: varias pestañas o ventanas la saturan y las cámaras
+> pasan a "Sin señal". La Raspberry Pi real no codifica video (las cámaras ya lo
+> entregan en H.264), así que no tiene esta limitación.
+
+### B. Correr el código en Windows
+
+1. **Clonar el repositorio y crear el entorno virtual:**
+   ```powershell
+   git clone https://github.com/Alejandro220106/WEB_APP_Camera.git
+   cd WEB_APP_Camera
+   python -m venv .venv
+   .venv\Scripts\activate
+   pip install -r requirements-dev.txt
+   ```
+   *Por qué:* el entorno virtual aísla las dependencias del proyecto (con versiones fijas)
+   de las demás instalaciones de Python del equipo. `requirements-dev.txt` incluye las
+   de producción más las de pruebas (`pytest`, `respx`, `ruff`).
+2. **Encender la VM** (pasos A1 y A2). *Por qué:* de ella sale el video; la app solo
+   negocia las conexiones.
+3. **Abrir un túnel SSH hacia MediaMTX** y dejar esa ventana abierta:
+   ```powershell
+   ssh -i C:\Users\Alejandro\E3_Pollera\vm\id_pollera -p 2222 -N -L 18889:127.0.0.1:8889 -L 19997:127.0.0.1:9997 pollera@127.0.0.1
+   ```
+   *Por qué:* por seguridad, MediaMTX solo escucha dentro de la VM (`127.0.0.1`). El túnel
+   lleva, cifrados, los puertos 18889 y 19997 de la laptop al WebRTC (8889) y a la API
+   (9997) de la VM. `-N` indica que no se abre una terminal, solo el túnel.
+4. **En otra ventana, arrancar la app apuntando al túnel:**
+   ```powershell
+   .venv\Scripts\activate
+   $env:GALERON_MEDIAMTX_WEBRTC_URL = "http://127.0.0.1:18889"
+   $env:GALERON_MEDIAMTX_API_URL = "http://127.0.0.1:19997"
+   uvicorn app.main:app --port 8081 --reload
+   ```
+   *Por qué:* las variables `GALERON_*` cambian la configuración sin tocar el código. Se
+   usa el **8081** porque el 8080 ya lo ocupa la VM. `--reload` reinicia la app cada vez
+   que se guarda un archivo.
+5. **Abrir http://127.0.0.1:8081** y cerrar la pestaña del paso A, para no saturar la VM.
+6. **Antes de cada commit:**
+   ```powershell
+   ruff check .
+   pytest
+   ```
+   *Por qué:* `ruff` detecta errores y problemas de estilo y seguridad; `pytest` corre
+   las pruebas con un MediaMTX simulado, así que no necesita la VM y tarda un segundo.
+
+### Llevar los cambios a la VM
+
+La VM no tiene Git, así que se copia una "foto" del código y se reinstala:
+
+```powershell
+git archive --format=tar.gz -o galeron.tgz HEAD
+scp -i C:\Users\Alejandro\E3_Pollera\vm\id_pollera -P 2222 galeron.tgz pollera@127.0.0.1:/tmp/
+ssh -i C:\Users\Alejandro\E3_Pollera\vm\id_pollera -p 2222 pollera@127.0.0.1
 ```
 
-Comprobar que responde:
+Dentro de la VM:
 
 ```bash
-curl http://127.0.0.1:8080/api/salud   # → {"estado":"ok"}
+rm -rf ~/WEB_APP_Camera && mkdir ~/WEB_APP_Camera && tar -xzf /tmp/galeron.tgz -C ~/WEB_APP_Camera
+cd ~/WEB_APP_Camera && sudo bash despliegue/instalar.sh sim
 ```
+
+*Por qué:* `git archive` empaqueta solo lo que está en el último commit (sin `.venv` ni
+archivos sueltos). `instalar.sh` es idempotente: se puede repetir sin miedo, y valida el
+firewall antes de aplicarlo.
+
+### C. Raspberry Pi 4
+
+Ver [despliegue/RASPBERRY.md](despliegue/RASPBERRY.md): sistema, MediaMTX, configuración
+de las cámaras ZKTeco, credenciales y verificación.
 
 ## Configuración
 
