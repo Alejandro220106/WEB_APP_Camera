@@ -1,0 +1,40 @@
+# /etc/systemd/system/camara-web.service
+# App web "Galerón en vivo": arranca al encender y se reinicia sola si falla.
+[Unit]
+Description=Galeron en vivo (app web de camaras, Pollera El Gallon)
+# Arranca después de MediaMTX, pero NO depende de él: si MediaMTX cae, la app
+# sigue viva y muestra "Sin señal" en vez de desaparecer.
+After=network-online.target mediamtx.service
+Wants=network-online.target
+
+[Service]
+User=camara-web
+Group=camara-web
+WorkingDirectory=/opt/camara-web
+# Variables opcionales (GALERON_*). El "-" evita fallar si el archivo no existe.
+EnvironmentFile=-/etc/camara-web.env
+# --proxy-headers no: no hay proxy inverso delante, uvicorn atiende directo.
+ExecStart=/opt/camara-web/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080 --no-server-header
+Restart=always
+RestartSec=3
+
+# --- Endurecimiento: el proceso solo puede hacer lo que necesita -------------
+NoNewPrivileges=yes
+ProtectSystem=strict          # todo el sistema de archivos en solo lectura
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=        # sin capacidades: 8080 > 1024, no necesita ser root
+# Solo IPv4/IPv6 y sockets locales; nada de sockets raw ni otros protocolos.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallFilter=@system-service
+MemoryMax=256M                # tope de RAM: la Pi también corre MediaMTX
+
+[Install]
+WantedBy=multi-user.target
