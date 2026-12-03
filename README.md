@@ -3,6 +3,9 @@
 Aplicación web que muestra **en vivo** las 4 cámaras del galerón en un mosaico 2×2.
 El sistema **solo transmite**: no graba ni guarda video en ningún momento.
 
+> **¿Prefiere una app de escritorio?** Ver [escritorio/README.md](escritorio/README.md):
+> `GaleronEnVivo.exe` muestra las cámaras en su propia ventana, sin navegador.
+
 ## Arquitectura
 
 ```

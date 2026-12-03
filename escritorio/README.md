@@ -1,0 +1,55 @@
+# Galerón en vivo · App de escritorio (Windows)
+
+Ventana propia que muestra en vivo las 4 cámaras del galerón, sin abrir el navegador.
+Usa WebView2 (el motor de Edge) y muestra la misma página que sirve la Raspberry Pi:
+video, reconexión automática y estados son idénticos. **No graba nada.**
+
+## Requisitos
+
+- Windows 10 u 11 con **WebView2** (ya viene instalado; si faltara, se descarga gratis
+  desde Microsoft como "WebView2 Runtime").
+- Estar en la **red de la pollera** o conectado a **Tailscale**.
+- Que la Raspberry Pi (o la VM de pruebas) esté encendida.
+
+## Uso
+
+1. Copiar `GaleronEnVivo.exe` a cualquier carpeta y abrirlo con doble clic.
+2. **Primera vez:** intenta `http://127.0.0.1:8080` (la VM de pruebas). Si no responde,
+   aparece una pantalla para escribir la dirección correcta, por ejemplo
+   `192.168.10.2:8080` en la pollera o `100.x.y.z:8080` por Tailscale.
+   Se guarda en `%APPDATA%\GaleronEnVivo\config.json` y no se vuelve a pedir.
+3. **F11** activa o desactiva la pantalla completa. **Doble clic** en una cámara la amplía.
+
+### Monitor dedicado
+
+Crear un acceso directo al `.exe` y, en *Propiedades → Destino*, agregar al final
+`--pantalla-completa`. Para que abra al encender el equipo, copiar ese acceso directo
+en la carpeta que abre `Win + R` → `shell:startup`.
+
+## Problemas comunes
+
+| Síntoma | Solución |
+|---|---|
+| "Windows protegió su PC" (SmartScreen) | El `.exe` no está firmado. *Más información → Ejecutar de todas formas*. |
+| Pantalla "No se pudo conectar con las cámaras" | Revisar que la Pi esté encendida y la red/Tailscale activa; corregir la dirección. |
+| Cámaras en "Sin señal" | La app sí llega al servidor; el problema es la cámara o MediaMTX (ver README principal). |
+| Cambiar de servidor | Borrar `%APPDATA%\GaleronEnVivo\config.json` y abrir la app de nuevo. |
+
+## Para el equipo de desarrollo
+
+Correr desde el código (con el entorno del repo activado):
+
+```powershell
+pip install -r escritorio\requirements.txt
+python escritorio\galeron_escritorio.py
+```
+
+Generar el ejecutable (queda en `escritorio\dist\GaleronEnVivo.exe`):
+
+```powershell
+.\escritorio\construir.ps1
+```
+
+**Publicar una versión:** subir el número en `version.txt`, generar el `.exe` y
+adjuntarlo a un *Release* de GitHub (pestaña *Releases → Draft a new release*).
+El `.exe` nunca se sube al repositorio.
