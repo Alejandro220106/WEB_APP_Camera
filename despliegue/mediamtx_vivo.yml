@@ -1,0 +1,70 @@
+# mediamtx_vivo.yml — MediaMTX para la VM de pruebas: SOLO TRANSMISIÓN EN VIVO.
+# 4 cámaras simuladas (cam1..cam4) generadas con ffmpeg. Para la Raspberry Pi
+# real con las ZKTeco se usa mediamtx_zkteco.yml.
+#
+# Instalar:  sudo cp mediamtx_vivo.yml /etc/mediamtx/mediamtx.yml
+#            sudo systemctl restart mediamtx
+
+logLevel: info
+
+# --- Protocolos ----------------------------------------------------------------
+# RTSP y la señalización WebRTC escuchan SOLO en 127.0.0.1: desde la red no se
+# llega a MediaMTX directamente; todo pasa por la app FastAPI (puerto 8080).
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+# ICE (8189) SÍ escucha en todas las interfaces: por aquí viajan los paquetes
+# de video hacia el navegador una vez negociada la sesión.
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcIPsFromInterfaces: yes
+# Con la red NAT de VirtualBox el navegador de la laptop llega por 127.0.0.1.
+# En la Raspberry Pi real esta línea se quita.
+webrtcAdditionalHosts: [127.0.0.1]
+
+# Todo lo que no se usa, apagado (menos puertos abiertos = menos superficie de ataque).
+rtmp: no
+hls: no
+srt: no
+moq: no          # v1.21 lo trae encendido por defecto (puertos 8892/8893)
+metrics: no
+pprof: no
+
+# --- SIN grabación ni reproducción ---------------------------------------------
+# Requisito del proyecto: el sistema solo transmite en vivo, nunca guarda video.
+playback: no
+pathDefaults:
+  record: no
+
+# --- API de control: solo local (la usa /api/camaras para el estado) ----------
+api: yes
+apiAddress: 127.0.0.1:9997
+
+# --- Permisos ------------------------------------------------------------------
+authInternalUsers:
+  # Desde la propia máquina: publicar (ffmpeg), ver y consultar la API.
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: publish
+      - action: read
+      - action: api
+  # Desde cualquier otro origen: nada. (Sin "playback": no hay nada grabado.)
+
+# --- Cámaras simuladas: MediaMTX lanza un ffmpeg por cámara y lo reinicia si cae
+paths:
+  cam1:
+    runOnInit: /opt/pollera/camara_sim.sh cam1
+    runOnInitRestart: yes
+  cam2:
+    runOnInit: /opt/pollera/camara_sim.sh cam2
+    runOnInitRestart: yes
+  cam3:
+    runOnInit: /opt/pollera/camara_sim.sh cam3
+    runOnInitRestart: yes
+  cam4:
+    runOnInit: /opt/pollera/camara_sim.sh cam4
+    runOnInitRestart: yes
