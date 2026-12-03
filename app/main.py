@@ -17,15 +17,23 @@ from app.rutas import salud, whep
 async def ciclo_de_vida(aplicacion: FastAPI) -> AsyncIterator[None]:
     """Recursos que viven mientras el servidor esté encendido.
 
-    Se crea UN cliente HTTP hacia MediaMTX al arrancar y se cierra al apagar.
+    Se crean los clientes HTTP hacia MediaMTX al arrancar y se cierran al apagar.
     Así las conexiones se reutilizan y no quedan sockets abiertos al detener
     el servicio con systemd.
     """
     config = obtener_configuracion()
-    async with httpx.AsyncClient(
-        base_url=config.mediamtx_webrtc_url, timeout=config.tiempo_espera
-    ) as cliente:
-        aplicacion.state.cliente_mediamtx = cliente
+    # Dos clientes porque son dos servidores distintos de MediaMTX:
+    # WebRTC/WHEP (8889) para el video y la API de control (9997) para el estado.
+    async with (
+        httpx.AsyncClient(
+            base_url=config.mediamtx_webrtc_url, timeout=config.tiempo_espera
+        ) as cliente_webrtc,
+        httpx.AsyncClient(
+            base_url=config.mediamtx_api_url, timeout=config.tiempo_espera
+        ) as cliente_api,
+    ):
+        aplicacion.state.cliente_mediamtx = cliente_webrtc
+        aplicacion.state.cliente_api = cliente_api
         yield
 
 
