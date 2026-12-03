@@ -36,6 +36,28 @@ en la carpeta que abre `Win + R` → `shell:startup`.
 | Cámaras en "Sin señal" | La app sí llega al servidor; el problema es la cámara o MediaMTX (ver README principal). |
 | Cambiar de servidor | Borrar `%APPDATA%\GaleronEnVivo\config.json` y abrir la app de nuevo. |
 
+### "Una directiva de Control de aplicaciones bloqueó este archivo"
+
+En Windows 11 puede aparecer este error (o el `.exe` simplemente no abre). Lo causa el
+**Control de aplicaciones inteligente** (*Smart App Control*): bloquea ejecutables que
+**no están firmados** y que Microsoft aún no conoce. Cada `.exe` recién compilado es,
+para Windows, un archivo nuevo sin reputación, aunque una versión anterior sí abriera.
+
+Opciones, de la más recomendable a la menos:
+
+1. **Firmar el ejecutable** con un certificado de firma de código (tiene costo anual).
+   Es la solución definitiva: Windows deja de bloquearlo en todos los equipos.
+2. **Desbloquear el archivo:** clic derecho en `GaleronEnVivo.exe` → *Propiedades* →
+   marcar **Desbloquear** (si aparece) → *Aceptar*. Sirve cuando el bloqueo viene de
+   haberlo descargado de Internet, pero no basta si Smart App Control está activo.
+3. **Usar la versión web:** abrir `http://<ip-de-la-pi>:8080` en Edge o Chrome. Es el
+   mismo mosaico y no requiere instalar nada.
+
+Desactivar Smart App Control (*Seguridad de Windows → Control de aplicaciones y
+navegador*) también lo resuelve, pero **reduce la protección de todo el equipo** y en
+Windows 11 no se puede volver a activar sin reinstalar. Es una decisión del
+administrador del equipo; no es un paso de instalación de esta app.
+
 ## Para el equipo de desarrollo
 
 Correr desde el código (con el entorno del repo activado):
