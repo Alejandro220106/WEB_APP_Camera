@@ -1,0 +1,3 @@
+# Dependencias SOLO de la app de escritorio (Windows). La Raspberry Pi no las usa.
+pywebview==6.2.1      # ventana nativa con WebView2 (motor de Edge: reproduce WebRTC)
+pyinstaller==6.22.3   # empaqueta todo en un único GaleronEnVivo.exe
