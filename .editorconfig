@@ -1,0 +1,20 @@
+# Reglas de formato compartidas por todos los editores del equipo.
+# Lo más importante es "end_of_line = lf": el código corre en Linux
+# (VM y Raspberry Pi) y un script con saltos CRLF de Windows falla al ejecutarse.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# HTML, CSS, JS, YAML y JSON se leen mejor con 2 espacios.
+[*.{html,css,js,yml,yaml,json}]
+indent_size = 2
+
+# En Markdown dos espacios al final significan salto de línea: no se recortan.
+[*.md]
+trim_trailing_whitespace = false

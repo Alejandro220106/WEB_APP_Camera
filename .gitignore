@@ -1,0 +1,26 @@
+# --- Entorno de Python -------------------------------------------------------
+# El entorno virtual se crea en cada máquina (laptop, VM, Raspberry Pi);
+# nunca se versiona porque contiene binarios propios de cada plataforma.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# --- Herramientas de calidad --------------------------------------------------
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Secretos -----------------------------------------------------------------
+# El .env guarda las URLs RTSP con usuario y contraseña de cada cámara.
+# Solo se sube la plantilla (.env.ejemplo), jamás el archivo real.
+.env
+*.env
+!.env.ejemplo
+
+# --- Editores y sistema operativo ---------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

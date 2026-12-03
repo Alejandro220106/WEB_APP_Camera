@@ -1,0 +1,8 @@
+# Dependencias de producción (lo que se instala en la Raspberry Pi).
+# Versiones fijas: así la VM, la laptop y la Pi ejecutan exactamente lo mismo
+# y una actualización nunca entra "sola" sin haberla probado.
+fastapi==0.165.0            # framework web / API
+uvicorn[standard]==0.55.0   # servidor ASGI (uvloop + httptools en Linux)
+httpx==0.29.0               # cliente HTTP asíncrono: proxy WHEP hacia MediaMTX
+jinja2==3.1.6               # plantillas HTML del mosaico
+pydantic-settings==2.16.3   # configuración tipada desde variables de entorno / .env

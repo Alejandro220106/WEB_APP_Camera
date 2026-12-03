@@ -1,0 +1,5 @@
+# Dependencias solo de desarrollo y pruebas (no van a la Raspberry Pi).
+-r requirements.txt
+pytest==9.2.0     # pruebas automáticas
+respx==0.23.1     # simula a MediaMTX interceptando las llamadas de httpx
+ruff==0.17.6      # linter + formateador

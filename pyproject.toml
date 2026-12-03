@@ -1,0 +1,24 @@
+# Metadatos del proyecto y configuración de las herramientas de calidad.
+[project]
+name = "galeron-en-vivo"
+version = "0.1.0"
+description = "Transmisión en vivo de las 4 cámaras del galerón (Pollera El Gallón)"
+# Raspberry Pi OS Bookworm trae Python 3.11: es nuestro mínimo garantizado.
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+# E/F: errores básicos · I: orden de imports · B: errores comunes (bugbear)
+# UP: sintaxis moderna de Python · S: reglas de seguridad (bandit)
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# En las pruebas "assert" es justamente lo que se quiere usar.
+"tests/*" = ["S101"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
