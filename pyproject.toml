@@ -22,3 +22,5 @@ select = ["E", "F", "I", "B", "UP", "S"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# Aviso conocido de Starlette sobre su TestClient; no afecta a las pruebas.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
