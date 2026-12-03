@@ -17,6 +17,10 @@ from app.rutas import paginas, salud, whep
 
 # Formato simple, una línea por evento: journald ya agrega fecha, equipo y servicio.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+# httpx anota cada petición interna a MediaMTX, incluidas las URLs con el id de
+# sesión WHEP (que basta para cerrar la sesión de otra persona). Solo se dejan
+# sus advertencias; la línea "negociacion cam=..." ya resume lo importante.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @asynccontextmanager

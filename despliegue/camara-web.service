@@ -14,7 +14,9 @@ WorkingDirectory=/opt/camara-web
 # Variables opcionales (GALERON_*). El "-" evita fallar si el archivo no existe.
 EnvironmentFile=-/etc/camara-web.env
 # --proxy-headers no: no hay proxy inverso delante, uvicorn atiende directo.
-ExecStart=/opt/camara-web/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080 --no-server-header
+# --no-access-log: el registro de accesos repetía cada petición (incluidos los ids
+# de sesión WHEP y los sondeos del monitoreo); los errores se siguen registrando.
+ExecStart=/opt/camara-web/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080     --no-server-header --no-access-log
 Restart=always
 RestartSec=3
 
