@@ -17,6 +17,7 @@ import urllib.request
 
 import webview
 from config import cargar_servidor, guardar_servidor, normalizar_servidor
+from instancia_unica import asegurar_instancia_unica
 
 TITULO = "Galerón en vivo · Pollera El Gallón"
 
@@ -95,6 +96,8 @@ def pagina_error(servidor: str, motivo: str) -> str:
 
 
 def main() -> None:
+    # Antes de todo: si ya hay una ventana abierta, se trae al frente y se sale.
+    asegurar_instancia_unica(TITULO)
     servidor = cargar_servidor()
     api = Api()
     motivo = comprobar_servidor(servidor)
