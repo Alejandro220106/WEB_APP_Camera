@@ -5,12 +5,14 @@ Se ejecuta con:  ``uvicorn app.main:app --host 0.0.0.0 --port 8080``
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.config import obtener_configuracion
-from app.rutas import salud, whep
+from app.rutas import paginas, salud, whep
 
 
 @asynccontextmanager
@@ -54,6 +56,10 @@ def crear_aplicacion() -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+    # CSS y JS del mosaico. Ruta absoluta: no depende de la carpeta de arranque.
+    estaticos = Path(__file__).resolve().parent / "static"
+    aplicacion.mount("/static", StaticFiles(directory=estaticos), name="static")
+    aplicacion.include_router(paginas.router)
     aplicacion.include_router(salud.router)
     aplicacion.include_router(whep.router)
     return aplicacion

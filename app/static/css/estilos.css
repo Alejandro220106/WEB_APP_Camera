@@ -1,0 +1,105 @@
+/* Estilos del mosaico de cámaras.
+   Tema oscuro: en un monitor de vigilancia el fondo negro hace que la imagen
+   resalte y cansa menos la vista en jornadas largas. */
+
+:root {
+  --fondo: #0e1116;
+  --superficie: #171b22;
+  --borde: #2a303b;
+  --texto: #e6e9ef;
+  --texto-suave: #9aa3b2;
+  --vivo: #e5484d;      /* rojo "EN VIVO" */
+  --ok: #30a46c;        /* cámara transmitiendo */
+  --aviso: #f5a524;     /* conectando / reconectando */
+  --error: #e5484d;     /* sin señal */
+  --espacio: 8px;       /* unidad base: todo se mide en múltiplos de 8 px */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body { display: flex; flex-direction: column; }
+
+/* --- Encabezado ----------------------------------------------------------- */
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(var(--espacio) * 2);
+  padding: var(--espacio) calc(var(--espacio) * 2);
+  border-bottom: 1px solid var(--borde);
+}
+
+.encabezado h1 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.encabezado__info { display: flex; align-items: center; gap: calc(var(--espacio) * 2); }
+
+.en-vivo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--vivo);
+}
+.en-vivo::before { content: "● "; animation: latido 1.6s ease-in-out infinite; }
+
+.reloj { font-variant-numeric: tabular-nums; color: var(--texto-suave); }
+
+/* --- Mosaico 2×2 ------------------------------------------------------------
+   Ocupa todo el alto disponible; cada fila mide la mitad. */
+.mosaico {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio);
+  padding: var(--espacio);
+  min-height: 0;
+}
+
+.camara {
+  position: relative;
+  display: flex;
+  background: #000;
+  border: 1px solid var(--borde);
+  border-radius: var(--espacio);
+  overflow: hidden;
+}
+
+/* "contain": se ve la imagen completa, sin recortar las esquinas del galerón. */
+.camara__video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+.camara__barra {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--espacio) calc(var(--espacio) * 1.5);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.75));
+}
+
+.camara__nombre { margin: 0; font-size: 0.875rem; font-weight: 600; }
+
+.camara__estado { font-size: 0.75rem; font-weight: 600; }
+.camara__estado[data-estado="en-vivo"] { color: var(--ok); }
+.camara__estado[data-estado="conectando"] { color: var(--aviso); }
+.camara__estado[data-estado="sin-senal"] { color: var(--error); }
+
+/* --- Celular: una cámara por fila, con su proporción 16:9 ---------------- */
+@media (max-width: 768px) {
+  .mosaico { grid-template-columns: 1fr; grid-template-rows: none; }
+  .camara { aspect-ratio: 16 / 9; }
+}
+
+@keyframes latido { 50% { opacity: 0.3; } }
+
+/* Accesibilidad: sin animaciones si el sistema pide reducir movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .en-vivo::before { animation: none; }
+}

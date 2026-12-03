@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titulo }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/estilos.css') }}">
+</head>
+<body>
+  <header class="encabezado">
+    <h1>{{ titulo }}</h1>
+    <div class="encabezado__info">
+      <span class="en-vivo" aria-label="Transmisión en vivo">EN VIVO</span>
+      <time id="reloj" class="reloj">--:--:--</time>
+    </div>
+  </header>
+
+  <main class="mosaico">
+    {# Un recuadro por cámara. data-cam lo usa el JavaScript para conectarse. #}
+    {% for cam, nombre in camaras.items() %}
+    <section class="camara" data-cam="{{ cam }}">
+      <video class="camara__video" muted autoplay playsinline
+             aria-label="Video en vivo de {{ nombre }}"></video>
+      <div class="camara__barra">
+        <h2 class="camara__nombre">{{ nombre }}</h2>
+        <span class="camara__estado" data-estado="conectando" role="status">Conectando…</span>
+      </div>
+    </section>
+    {% endfor %}
+  </main>
+
+  {# "defer": los scripts corren cuando el HTML ya está listo, sin bloquear el dibujo. #}
+  <script src="{{ url_for('static', path='js/whep.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/mosaico.js') }}" defer></script>
+</body>
+</html>
