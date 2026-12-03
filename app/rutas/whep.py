@@ -12,6 +12,8 @@ después directamente de MediaMTX al navegador por el puerto ICE 8189, así que
 Python nunca toca un solo paquete de video.
 """
 
+import logging
+import time
 from typing import Annotated
 from uuid import UUID
 
@@ -21,6 +23,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from app.config import Configuracion, obtener_configuracion
 
 router = APIRouter(prefix="/api/camaras", tags=["whep"])
+# Registro de la app (va a journald vía systemd). Nunca se registran las ofertas
+# SDP: contienen IPs internas y credenciales ICE de la sesión.
+registro = logging.getLogger("galeron.whep")
 
 TIPO_SDP = "application/sdp"
 # Una oferta SDP real ronda 3–6 KB. 64 KB deja margen de sobra y evita que
@@ -61,10 +66,12 @@ async def reenviar(cliente: httpx.AsyncClient, metodo: str, url: str, **kwargs) 
     try:
         return await cliente.request(metodo, url, **kwargs)
     except httpx.TimeoutException as error:
+        registro.warning("MediaMTX no respondió a tiempo: %s %s", metodo, url)
         raise HTTPException(
             status_code=504, detail="El servidor de video no respondió a tiempo"
         ) from error
     except httpx.HTTPError as error:
+        registro.warning("MediaMTX no disponible (%s): %s %s", type(error).__name__, metodo, url)
         raise HTTPException(
             status_code=502, detail="El servidor de video no está disponible"
         ) from error
@@ -85,8 +92,15 @@ async def iniciar_sesion(
     if not oferta or len(oferta) > TAMANO_MAXIMO_SDP:
         raise HTTPException(status_code=413, detail="Oferta SDP vacía o demasiado grande")
 
+    inicio = time.perf_counter()
     respuesta = await reenviar(
         cliente, "POST", f"/{cam}/whep", content=oferta, headers={"Content-Type": TIPO_SDP}
+    )
+    # Una línea por negociación: cámara, resultado de MediaMTX y cuánto tardó.
+    # Duraciones altas de forma sostenida indican una Pi saturada o una cámara lenta.
+    registro.info(
+        "negociacion cam=%s estado=%s duracion_ms=%.0f",
+        cam, respuesta.status_code, (time.perf_counter() - inicio) * 1000,
     )
     if respuesta.status_code == 400:
         # MediaMTX no pudo interpretar la oferta: el error es del cliente.

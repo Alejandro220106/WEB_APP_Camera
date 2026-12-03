@@ -5,10 +5,20 @@ import httpx
 from tests.conftest import API
 
 
-def test_salud_responde_ok(cliente):
+def test_salud_ok_con_mediamtx(cliente, mediamtx):
+    mediamtx.get(f"{API}/v3/paths/list").respond(json={"items": [{"name": "cam1", "ready": True}]})
     respuesta = cliente.get("/api/salud")
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok"}
+    assert respuesta.json() == {
+        "estado": "ok", "mediamtx": True, "camaras_listas": 1, "camaras_total": 4,
+    }
+
+
+def test_salud_503_sin_mediamtx(cliente, mediamtx):
+    mediamtx.get(f"{API}/v3/paths/list").mock(side_effect=httpx.ConnectError("caído"))
+    respuesta = cliente.get("/api/salud")
+    assert respuesta.status_code == 503
+    assert respuesta.json()["estado"] == "degradado"
 
 
 def test_documentacion_desactivada(cliente):

@@ -3,6 +3,7 @@
 Se ejecuta con:  ``uvicorn app.main:app --host 0.0.0.0 --port 8080``
 """
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,6 +14,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import obtener_configuracion
 from app.rutas import paginas, salud, whep
+
+# Formato simple, una línea por evento: journald ya agrega fecha, equipo y servicio.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 
 @asynccontextmanager

@@ -78,3 +78,29 @@ Variables de entorno (o archivo `.env`) con el prefijo `GALERON_`:
 ruff check .
 pytest
 ```
+
+## Operación (Raspberry Pi / VM)
+
+| Tarea | Comando |
+|---|---|
+| Ver el registro en vivo | `journalctl -u camara-web -f` |
+| Solo advertencias y errores | `journalctl -u camara-web -p warning --since today` |
+| Reiniciar la app | `sudo systemctl restart camara-web` |
+| Estado general | `curl -s 127.0.0.1:8080/api/salud` |
+| Actualizar a la última versión | `git pull && sudo bash despliegue/instalar.sh real` |
+
+Cada negociación deja una línea `negociacion cam=cam1 estado=201 duracion_ms=…`.
+Duraciones altas de forma sostenida indican una Raspberry Pi saturada o una cámara lenta.
+
+**Monitoreo externo (Uptime Kuma):** monitor HTTP a `http://<ip>:8080/api/salud`.
+Responde **200** si la app y MediaMTX funcionan y **503** si MediaMTX no contesta.
+`camaras_listas` es informativo: con `sourceOnDemand` vale 0 mientras nadie mira.
+
+### Problemas comunes
+
+| Síntoma | Causa probable | Qué revisar |
+|---|---|---|
+| Recuadro en "Sin señal" | Cámara apagada o URL RTSP errónea | `journalctl -u mediamtx -n 50` y `ffprobe` de su URL |
+| Todos en "Sin señal" | MediaMTX caído | `systemctl status mediamtx` |
+| La página no carga | App caída o firewall | `systemctl status camara-web`, `sudo nft list ruleset` |
+| "Conectando…" eterno desde fuera | Puerto 8189 bloqueado | Regla del 8189 en `nftables.conf` |
