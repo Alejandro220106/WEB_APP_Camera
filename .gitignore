@@ -24,3 +24,11 @@ htmlcov/
 .idea/
 Thumbs.db
 .DS_Store
+
+# --- App de escritorio: artefactos de compilación ------------------------------
+# El .exe se genera con escritorio\construir.ps1 y se reparte aparte (Releases).
+escritorio/.venv-build/
+escritorio/build/
+escritorio/dist/
+escritorio/*.spec
+escritorio/icono.ico
