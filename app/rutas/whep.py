@@ -13,6 +13,7 @@ Python nunca toca un solo paquete de video.
 """
 
 from typing import Annotated
+from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -108,3 +109,74 @@ async def iniciar_sesion(
     return Response(
         content=respuesta.content, status_code=201, media_type=TIPO_SDP, headers=cabeceras
     )
+
+
+TIPO_TRICKLE = "application/trickle-ice-sdpfrag"
+
+
+def validar_sesion(sesion: UUID) -> str:
+    """Dependencia: el id de sesión debe ser un UUID (así los genera MediaMTX).
+
+    FastAPI convierte y valida el parámetro como ``UUID`` y responde 422 si no
+    lo es. Con eso es imposible colar ``../`` u otros caminos hacia rutas
+    internas de MediaMTX a través del proxy.
+    """
+    return str(sesion)
+
+
+@router.patch("/{cam}/whep/{sesion}", status_code=204)
+async def actualizar_sesion(
+    request: Request,
+    cam: Annotated[str, Depends(validar_camara)],
+    sesion: Annotated[str, Depends(validar_sesion)],
+    cliente: Annotated[httpx.AsyncClient, Depends(obtener_cliente)],
+) -> Response:
+    """Reenvía los candidatos ICE que el navegador descubre después de la oferta.
+
+    Es el "trickle ICE": en lugar de esperar a conocer todas sus direcciones,
+    el navegador manda la oferta enseguida y luego va agregando candidatos,
+    lo que acorta el tiempo hasta ver la primera imagen.
+    """
+    tipo = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if tipo != TIPO_TRICKLE:
+        raise HTTPException(status_code=415, detail=f"Se esperaba Content-Type {TIPO_TRICKLE}")
+
+    fragmento = await request.body()
+    if len(fragmento) > TAMANO_MAXIMO_SDP:
+        raise HTTPException(status_code=413, detail="Fragmento ICE demasiado grande")
+
+    cabeceras = {"Content-Type": TIPO_TRICKLE}
+    # If-Match ata el fragmento a la sesión correcta (protege contra reinicios de ICE).
+    if "if-match" in request.headers:
+        cabeceras["If-Match"] = request.headers["if-match"]
+
+    respuesta = await reenviar(
+        cliente, "PATCH", f"/{cam}/whep/{sesion}", content=fragmento, headers=cabeceras
+    )
+    if respuesta.status_code == 400:
+        # MediaMTX valida el fragmento antes de buscar la sesión.
+        raise HTTPException(status_code=400, detail="Fragmento ICE inválido")
+    if respuesta.status_code == 404:
+        raise HTTPException(status_code=404, detail="La sesión ya no existe")
+    if respuesta.status_code >= 400:
+        raise HTTPException(status_code=502, detail="No se pudo actualizar la sesión")
+    return Response(status_code=204)
+
+
+@router.delete("/{cam}/whep/{sesion}", status_code=204)
+async def cerrar_sesion(
+    cam: Annotated[str, Depends(validar_camara)],
+    sesion: Annotated[str, Depends(validar_sesion)],
+    cliente: Annotated[httpx.AsyncClient, Depends(obtener_cliente)],
+) -> Response:
+    """Cierra la sesión en MediaMTX en cuanto el navegador deja de mirar.
+
+    Si no se cerrara, MediaMTX mantendría la conexión hasta agotar su propio
+    tiempo de espera, gastando ancho de banda y CPU de la Raspberry Pi.
+    Una sesión inexistente (404) se trata como éxito: el objetivo, que la
+    sesión no exista, ya se cumple (operación idempotente).
+    """
+    respuesta = await reenviar(cliente, "DELETE", f"/{cam}/whep/{sesion}")
+    if respuesta.status_code >= 400 and respuesta.status_code != 404:
+        raise HTTPException(status_code=502, detail="No se pudo cerrar la sesión")
+    return Response(status_code=204)
