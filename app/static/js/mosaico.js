@@ -14,6 +14,9 @@
 
   const ESPERA_MINIMA_MS = 1000;
   const ESPERA_MAXIMA_MS = 30000;
+  // Si una negociación no llega a "En vivo" en este lapso (ICE colgado, red
+  // inestable), se da por fallida y entra al ciclo normal de reintentos.
+  const LIMITE_CONEXION_MS = 15000;
   const TEXTOS = { "conectando": "Conectando…", "en-vivo": "En vivo", "sin-senal": "Sin señal" };
 
   class Recuadro {
@@ -24,6 +27,7 @@
       this.etiqueta = elemento.querySelector(".camara__estado");
       this.cliente = null;
       this.temporizador = null;
+      this.limite = null;
       this.espera = ESPERA_MINIMA_MS;
 
       // Doble clic: pantalla completa del recuadro (y doble clic de nuevo para salir).
@@ -39,7 +43,12 @@
       const cliente = new ClienteWhep(this.cam);
       this.cliente = cliente;
 
+      this.limite = setTimeout(() => {
+        if (this.cliente === cliente) this.#programarReintento();
+      }, LIMITE_CONEXION_MS);
+
       cliente.addEventListener("conectado", () => {
+        clearTimeout(this.limite);
         this.espera = ESPERA_MINIMA_MS; // conexión sana: se reinicia la espera
         this.#mostrar("en-vivo");
       });
@@ -59,6 +68,7 @@
 
     /** Cierra la sesión y cancela cualquier reintento pendiente. */
     detener() {
+      clearTimeout(this.limite);
       clearTimeout(this.temporizador);
       this.temporizador = null;
       this.cliente?.cerrar();
@@ -66,6 +76,7 @@
     }
 
     #programarReintento() {
+      clearTimeout(this.limite);
       if (this.temporizador) return; // ya hay uno en camino
       this.cliente?.cerrar();
       this.cliente = null;

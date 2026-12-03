@@ -25,6 +25,7 @@ esac
 
 DESTINO=/opt/camara-web
 echo "==> 1/5 Paquetes y usuario de sistema"
+apt-get update -qq
 apt-get install -y -qq python3-venv rsync curl >/dev/null
 # Usuario sin shell ni home: si alguien comprometiera la app, no obtiene una sesión.
 id camara-web &>/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin camara-web
@@ -36,7 +37,8 @@ rsync -a --delete --exclude ".venv" --exclude "__pycache__" app requirements.txt
 [[ -d "$DESTINO/.venv" ]] || python3 -m venv "$DESTINO/.venv"
 "$DESTINO/.venv/bin/pip" install -q --upgrade pip
 "$DESTINO/.venv/bin/pip" install -q -r "$DESTINO/requirements.txt"
-# El código es de root y solo legible para el servicio: la app no puede modificarse a sí misma.
+# El código pertenece a root y nadie más puede escribirlo: aunque alguien comprometiera
+# la app (que corre como camara-web), no podría modificar su propio código.
 chown -R root:root "$DESTINO" && chmod -R go-w "$DESTINO"
 
 echo "==> 3/5 MediaMTX ($MODO)"
