@@ -1,0 +1,64 @@
+# mediamtx_zkteco.yml — MediaMTX en la Raspberry Pi 4 con las 4 cámaras ZKTeco reales.
+# SOLO TRANSMISIÓN EN VIVO: no se graba nada.
+#
+# Las URLs RTSP (con usuario y contraseña) NO están aquí: MediaMTX permite
+# reemplazar cualquier parámetro con variables de entorno MTX_*. Se cargan de
+# /etc/mediamtx/camaras.env (ver .env.ejemplo), que nunca se sube al repo:
+#   MTX_PATHS_CAM1_SOURCE=rtsp://usuario:clave@192.168.10.11:554/...
+
+logLevel: info
+
+# --- Protocolos: igual que en la VM -------------------------------------------
+# Señalización WebRTC y RTSP solo locales; la red entra por la app (8080).
+rtsp: yes
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
+webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+webrtcLocalUDPAddress: :8189      # medios WebRTC hacia el navegador
+webrtcLocalTCPAddress: :8189
+webrtcIPsFromInterfaces: yes      # anuncia la IP de la LAN y la de Tailscale
+
+rtmp: no
+hls: no
+srt: no
+moq: no
+metrics: no
+pprof: no
+
+# --- Sin grabación ni reproducción (requisito del proyecto) -------------------
+playback: no
+pathDefaults:
+  record: no
+  # Las cámaras entregan video por RTSP sobre TCP: sin pérdidas de paquetes UDP
+  # en la red PoE (con UDP se ven "manchas grises" cuando hay congestión).
+  rtspTransport: tcp
+  # Solo se pide video a la cámara mientras alguien lo está mirando. Con nadie
+  # viendo, la Pi y la red quedan en reposo. Al abrir la página tarda ~1–2 s más.
+  sourceOnDemand: yes
+  sourceOnDemandStartTimeout: 10s
+  sourceOnDemandCloseAfter: 10s
+
+api: yes
+apiAddress: 127.0.0.1:9997
+
+authInternalUsers:
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: read
+      - action: api
+
+# --- Cámaras ---------------------------------------------------------------------
+# "source" es un marcador: el valor real llega por MTX_PATHS_CAMn_SOURCE.
+# Si falta la variable, MediaMTX no arranca y lo dice en el log (falla visible).
+paths:
+  cam1:
+    source: rtsp://configurar-en-camaras.env/cam1
+  cam2:
+    source: rtsp://configurar-en-camaras.env/cam2
+  cam3:
+    source: rtsp://configurar-en-camaras.env/cam3
+  cam4:
+    source: rtsp://configurar-en-camaras.env/cam4

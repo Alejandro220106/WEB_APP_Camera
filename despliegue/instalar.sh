@@ -43,6 +43,19 @@ chown -R root:root "$DESTINO" && chmod -R go-w "$DESTINO"
 
 echo "==> 3/5 MediaMTX ($MODO)"
 install -m 644 "$CONFIG_MEDIAMTX" /etc/mediamtx/mediamtx.yml
+if [[ $MODO == real ]]; then
+  # Las URLs RTSP con credenciales viven fuera del repo, legibles solo por mediamtx.
+  [[ -f /etc/mediamtx/camaras.env ]] || {
+    echo "Falta /etc/mediamtx/camaras.env (ver despliegue/.env.ejemplo)" >&2; exit 1; }
+  chown root:mediamtx /etc/mediamtx/camaras.env && chmod 640 /etc/mediamtx/camaras.env
+  # "Drop-in" de systemd: agrega el EnvironmentFile sin tocar mediamtx.service.
+  mkdir -p /etc/systemd/system/mediamtx.service.d
+  cat > /etc/systemd/system/mediamtx.service.d/camaras.conf <<'CONF'
+[Service]
+EnvironmentFile=/etc/mediamtx/camaras.env
+CONF
+  systemctl daemon-reload
+fi
 systemctl restart mediamtx
 
 echo "==> 4/5 Firewall (se valida ANTES de aplicar)"
