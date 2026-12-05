@@ -12,6 +12,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app import sesion
 from app.config import obtener_configuracion
 from app.rutas import hls, paginas, salud, whep
 
@@ -74,6 +75,9 @@ def crear_aplicacion() -> FastAPI:
     # CSS y JS del mosaico. Ruta absoluta: no depende de la carpeta de arranque.
     estaticos = Path(__file__).resolve().parent / "static"
     aplicacion.mount("/static", StaticFiles(directory=estaticos), name="static")
+    # Antes que todo: ninguna ruta protegida se alcanza sin sesión válida.
+    aplicacion.middleware("http")(sesion.exigir_sesion)
+    aplicacion.include_router(sesion.router)
     aplicacion.include_router(paginas.router)
     aplicacion.include_router(salud.router)
     aplicacion.include_router(whep.router)

@@ -23,6 +23,8 @@ def mediamtx(monkeypatch):
     monkeypatch.setenv("GALERON_MEDIAMTX_WEBRTC_URL", WEBRTC)
     monkeypatch.setenv("GALERON_MEDIAMTX_API_URL", API)
     monkeypatch.setenv("GALERON_MEDIAMTX_HLS_URL", HLS)
+    # Las pruebas del proxy no tratan del login (ver test_sesion.py).
+    monkeypatch.setenv("GALERON_LOGIN_ACTIVO", "false")
     # La configuración está en caché (lru_cache): se limpia para que lea
     # las variables de esta prueba y no las de una anterior.
     obtener_configuracion.cache_clear()

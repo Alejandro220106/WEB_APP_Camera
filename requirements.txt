@@ -6,3 +6,4 @@ uvicorn[standard]==0.55.0   # servidor ASGI (uvloop + httptools en Linux)
 httpx==0.29.0               # cliente HTTP asíncrono: proxy WHEP hacia MediaMTX
 jinja2==3.1.6               # plantillas HTML del mosaico
 pydantic-settings==2.16.3   # configuración tipada desde variables de entorno / .env
+bcrypt==5.1.0               # hash de la contraseña del login

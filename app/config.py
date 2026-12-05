@@ -51,6 +51,17 @@ class Configuracion(BaseSettings):
         "cam4": "Cámara 4",
     }
 
+    # --- Inicio de sesión (obligatorio al publicar en internet) --------------------
+    login_activo: bool = True
+    usuario: str = "pollera"
+    # Hash bcrypt de la contraseña (ver RASPBERRY.md). Vacío = nadie entra.
+    clave_hash: str = ""
+    # Secreto para firmar la cookie: 64 caracteres hex (secrets.token_hex(32)).
+    secreto_sesion: str = ""
+    sesion_horas: int = Field(default=12, gt=0, le=24 * 30)
+    # Secure: la cookie solo viaja por HTTPS (Funnel). En la LAN por http, poner false.
+    cookie_segura: bool = True
+
     # Título que se muestra en el encabezado de la página.
     titulo: str = "Galerón en vivo · Pollera El Gallón"
 
