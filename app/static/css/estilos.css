@@ -60,6 +60,7 @@ body { display: flex; flex-direction: column; }
   gap: var(--espacio);
   padding: var(--espacio);
   min-height: 0;
+  position: relative; /* referencia para el botón "Ver las 4" */
 }
 
 .camara {
@@ -69,7 +70,49 @@ body { display: flex; flex-direction: column; }
   border: 1px solid var(--borde);
   border-radius: var(--espacio);
   overflow: hidden;
+  cursor: zoom-in; /* la lupa avisa, sin texto extra, que un clic la amplía */
 }
+
+/* --- Vista ampliada: una sola cámara ocupa todo el mosaico -------------------
+   Se activa con clases desde mosaico.js. Las otras cámaras solo se ocultan: su
+   conexión sigue viva y volver al mosaico es instantáneo.
+   ".mosaico.mosaico--ampliado" lleva dos clases a propósito: así le gana a la
+   regla de celular de más abajo sin depender del orden del archivo. */
+.mosaico.mosaico--ampliado {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.mosaico--ampliado .camara { display: none; }
+.mosaico--ampliado .camara--ampliada {
+  display: flex;
+  cursor: default;
+  aspect-ratio: auto; /* en celular llena la pantalla en vez de quedar en 16:9 */
+}
+
+/* Píldora flotante "Ver las 4", arriba a la izquierda de la cámara ampliada.
+   Fondo semitransparente: se lee sobre cualquier imagen sin tapar el video. */
+.volver {
+  position: absolute;
+  top: calc(var(--espacio) * 2.5);
+  left: calc(var(--espacio) * 2.5);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio);
+  min-height: 40px; /* objetivo táctil cómodo para el dedo */
+  padding: 0 calc(var(--espacio) * 2);
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: rgb(23 27 34 / 0.85);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.volver:hover { background: var(--superficie); border-color: var(--texto-suave); }
+/* "display: inline-flex" anula el atributo hidden; esta regla lo restituye. */
+.volver[hidden] { display: none; }
 
 /* "contain": se ve la imagen completa, sin recortar las esquinas del galerón. */
 .camara__video { width: 100%; height: 100%; object-fit: contain; background: #000; }

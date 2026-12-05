@@ -8,6 +8,7 @@
  *   servidor en el mismo instante.
  * - Con la pestaña oculta se cierran las sesiones: nadie está mirando, así que
  *   no tiene sentido gastar ancho de banda de la Raspberry Pi ni de la red.
+ * - Clic en una cámara → vista ampliada; "Ver las 4", Esc o "atrás" → mosaico.
  */
 (() => {
   "use strict";
@@ -22,6 +23,7 @@
   class Recuadro {
     /** @param {HTMLElement} elemento  <section class="camara" data-cam="..."> */
     constructor(elemento) {
+      this.elemento = elemento;
       this.cam = elemento.dataset.cam;
       this.video = elemento.querySelector("video");
       this.etiqueta = elemento.querySelector(".camara__estado");
@@ -29,12 +31,6 @@
       this.temporizador = null;
       this.limite = null;
       this.espera = ESPERA_MINIMA_MS;
-
-      // Doble clic: pantalla completa del recuadro (y doble clic de nuevo para salir).
-      elemento.addEventListener("dblclick", () => {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else elemento.requestFullscreen?.();
-      });
     }
 
     async conectar() {
@@ -126,4 +122,58 @@
 
   // Al cerrar o recargar la página se liberan las sesiones en MediaMTX.
   window.addEventListener("pagehide", () => recuadros.forEach((r) => r.detener()));
+
+  // --- Vista ampliada ---------------------------------------------------------
+  // Es solo un cambio de clases CSS: no se cierra ni se abre ninguna conexión,
+  // así que entrar y salir es instantáneo. Cada ampliación agrega una entrada al
+  // historial: el botón "atrás" del celular (o del mouse) regresa al mosaico en
+  // lugar de sacar al usuario de la página.
+  const mosaico = document.querySelector(".mosaico");
+  const botonVolver = document.getElementById("volver");
+
+  /** Dibuja el estado: la cámara `cam` ampliada, o el mosaico si no existe. */
+  const mostrar = (cam) => {
+    const elegido = recuadros.find((r) => r.cam === cam);
+    const anterior = recuadros.find((r) => r.elemento.classList.contains("camara--ampliada"));
+    const tenianFoco = document.activeElement === botonVolver;
+
+    mosaico.classList.toggle("mosaico--ampliado", Boolean(elegido));
+    recuadros.forEach((r) => r.elemento.classList.toggle("camara--ampliada", r === elegido));
+    botonVolver.hidden = !elegido;
+
+    // Quien usa teclado no pierde su lugar: al volver, el foco regresa a la
+    // cámara que estaba ampliada (si no, saltaría al inicio de la página).
+    if (!elegido && tenianFoco) anterior?.elemento.focus();
+  };
+
+  const ampliar = (cam) => {
+    if (mosaico.classList.contains("mosaico--ampliado")) return; // ya hay una
+    history.pushState({ cam }, "");
+    mostrar(cam);
+    botonVolver.focus(); // con teclado, Enter o Esc regresan de inmediato
+  };
+
+  const volver = () => {
+    // Si la entrada la creó ampliar(), retroceder la quita y "popstate" redibuja.
+    if (history.state?.cam) history.back();
+    else mostrar(null);
+  };
+
+  mosaico.addEventListener("click", (evento) => {
+    const seccion = evento.target.closest(".camara");
+    if (seccion) ampliar(seccion.dataset.cam);
+  });
+  mosaico.addEventListener("keydown", (evento) => {
+    const seccion = evento.target.closest(".camara");
+    if (seccion && (evento.key === "Enter" || evento.key === " ")) {
+      evento.preventDefault(); // la barra espaciadora no debe desplazar la página
+      ampliar(seccion.dataset.cam);
+    }
+  });
+  botonVolver.addEventListener("click", volver);
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key === "Escape" && !botonVolver.hidden) volver();
+  });
+  window.addEventListener("popstate", () => mostrar(history.state?.cam));
+  mostrar(history.state?.cam); // al recargar, se conserva la cámara ampliada
 })();

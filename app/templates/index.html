@@ -16,9 +16,19 @@
   </header>
 
   <main class="mosaico">
-    {# Un recuadro por cámara. data-cam lo usa el JavaScript para conectarse. #}
+    {# Regreso al mosaico: solo aparece con una cámara ampliada. Va posicionado
+       sobre el video, así que no ocupa una celda de la cuadrícula. #}
+    <button id="volver" class="volver" type="button" title="Volver al mosaico (Esc)" hidden>
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
+        <path fill="currentColor" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/>
+      </svg>
+      Ver las 4
+    </button>
+
+    {# Un recuadro por cámara. data-cam lo usa el JavaScript para conectarse.
+       tabindex="0": también se puede ampliar con el teclado (Tab + Enter). #}
     {% for cam, nombre in camaras.items() %}
-    <section class="camara" data-cam="{{ cam }}">
+    <section class="camara" data-cam="{{ cam }}" tabindex="0">
       <video class="camara__video" muted autoplay playsinline
              aria-label="Video en vivo de {{ nombre }}"></video>
       <div class="camara__barra">

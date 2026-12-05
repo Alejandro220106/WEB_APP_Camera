@@ -18,7 +18,8 @@ video, reconexión automática y estados son idénticos. **No graba nada.**
    aparece una pantalla para escribir la dirección correcta, por ejemplo
    `192.168.10.2:8080` en la pollera o `100.x.y.z:8080` por Tailscale.
    Se guarda en `%APPDATA%\GaleronEnVivo\config.json` y no se vuelve a pedir.
-3. **F11** activa o desactiva la pantalla completa. **Doble clic** en una cámara la amplía.
+3. **F11** activa o desactiva la pantalla completa. **Clic** en una cámara la amplía;
+   el botón **Ver las 4** o **Esc** vuelven al mosaico.
 4. Se abre **una sola vez**: si ya está abierta, volver a abrirla trae al frente la ventana existente.
 
 ### Monitor dedicado
