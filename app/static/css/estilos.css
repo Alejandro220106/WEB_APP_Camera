@@ -79,6 +79,8 @@ body { display: flex; flex-direction: column; }
    ".mosaico.mosaico--ampliado" lleva dos clases a propósito: así le gana a la
    regla de celular de más abajo sin depender del orden del archivo. */
 .mosaico.mosaico--ampliado {
+  flex: 1; /* llena el alto libre aunque en celular el mosaico mida sus cámaras */
+  min-height: 0;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
 }
@@ -88,6 +90,13 @@ body { display: flex; flex-direction: column; }
   cursor: default;
   aspect-ratio: auto; /* en celular llena la pantalla en vez de quedar en 16:9 */
 }
+
+/* Zoom de detalle (zoom.js): el dedo mueve la imagen en vez de la página. */
+.camara--ampliada .camara__video { touch-action: none; transform-origin: 0 0; }
+
+/* Pantalla completa del celular: solo la cámara, de borde a borde. */
+.mosaico:fullscreen { padding: 0; background: #000; }
+.mosaico:fullscreen .camara--ampliada { border: 0; border-radius: 0; }
 
 /* Píldora flotante "Ver las 4", arriba a la izquierda de la cámara ampliada.
    Fondo semitransparente: se lee sobre cualquier imagen sin tapar el video. */

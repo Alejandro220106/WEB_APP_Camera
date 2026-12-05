@@ -147,6 +147,7 @@
     mosaico.classList.toggle("mosaico--ampliado", Boolean(elegido));
     recuadros.forEach((r) => r.elemento.classList.toggle("camara--ampliada", r === elegido));
     botonVolver.hidden = !elegido;
+    if (!elegido) window.zoomCamara?.reiniciar();
 
     // Quien usa teclado no pierde su lugar: al volver, el foco regresa a la
     // cámara que estaba ampliada (si no, saltaría al inicio de la página).
@@ -158,9 +159,41 @@
     history.pushState({ cam }, "");
     mostrar(cam);
     botonVolver.focus(); // con teclado, Enter o Esc regresan de inmediato
+    pantallaCompleta();
   };
 
+  /**
+   * En celular: pantalla completa y giro a horizontal, para ver la cámara lo
+   * más grande posible. Se pone en pantalla completa el MOSAICO (no la cámara)
+   * para que el botón "Ver las 4" siga visible encima del video.
+   * Android (Chrome, Brave) lo permite tras un toque; iPhone no deja girar ni
+   * poner una sección en pantalla completa: ahí se queda la vista ampliada.
+   */
+  const pantallaCompleta = async () => {
+    if (!matchMedia("(pointer: coarse)").matches || !mosaico.requestFullscreen) return;
+    try {
+      await mosaico.requestFullscreen({ navigationUI: "hide" });
+      await screen.orientation?.lock?.("landscape");
+    } catch {
+      /* sin permiso o no soportado: la vista ampliada normal ya basta */
+    }
+  };
+
+  // Salir de la pantalla completa (botón atrás de Android, gesto del sistema)
+  // equivale a "Ver las 4".
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && !botonVolver.hidden) {
+      screen.orientation?.unlock?.();
+      volver();
+    }
+  });
+
   const volver = () => {
+    // Primero se sale de la pantalla completa; "fullscreenchange" vuelve a llamar.
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      return;
+    }
     // Si la entrada la creó ampliar(), retroceder la quita y "popstate" redibuja.
     if (history.state?.cam) history.back();
     else mostrar(null);
