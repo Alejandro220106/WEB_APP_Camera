@@ -58,7 +58,9 @@ class Configuracion(BaseSettings):
     clave_hash: str = ""
     # Secreto para firmar la cookie: 64 caracteres hex (secrets.token_hex(32)).
     secreto_sesion: str = ""
-    sesion_horas: int = Field(default=12, gt=0, le=24 * 30)
+    # Sesión "permanente": 400 días es el máximo que aceptan Chrome y Safari, y la
+    # cookie se renueva en cada visita, así que con usarla una vez al año no vence.
+    sesion_dias: int = Field(default=400, gt=0, le=400)
     # Secure: la cookie solo viaja por HTTPS (Funnel). En la LAN por http, poner false.
     cookie_segura: bool = True
 

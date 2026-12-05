@@ -42,10 +42,20 @@ def _firmar(texto: str) -> str:
     return hmac.new(_secreto(), texto.encode(), hashlib.sha256).hexdigest()
 
 
-def crear_cookie(usuario: str) -> str:
-    vence = int(time.time()) + obtener_configuracion().sesion_horas * 3600
-    datos = f"{usuario}|{vence}"
-    return f"{datos}|{_firmar(datos)}"
+def poner_cookie(respuesta: Response, usuario: str) -> Response:
+    """Entrega (o renueva) la cookie firmada con vencimiento a ``sesion_dias``."""
+    config = obtener_configuracion()
+    segundos = config.sesion_dias * 86400
+    datos = f"{usuario}|{int(time.time()) + segundos}"
+    respuesta.set_cookie(
+        COOKIE,
+        f"{datos}|{_firmar(datos)}",
+        max_age=segundos,
+        httponly=True,
+        secure=config.cookie_segura,
+        samesite="lax",
+    )
+    return respuesta
 
 
 def sesion_valida(valor: str | None) -> bool:
@@ -76,7 +86,12 @@ async def exigir_sesion(request: Request, siguiente):
     if not config.login_activo or ruta.startswith(RUTAS_LIBRES):
         return await siguiente(request)
     if sesion_valida(request.cookies.get(COOKIE)):
-        return await siguiente(request)
+        respuesta = await siguiente(request)
+        # Renovación deslizante: cada vez que se abre la página el plazo vuelve
+        # a contar desde hoy. Solo en "/" (no en cada trozo de video).
+        if ruta == "/":
+            poner_cookie(respuesta, request.cookies[COOKIE].rsplit("|", 2)[0])
+        return respuesta
     if ruta.startswith("/api/"):
         return JSONResponse({"detail": "Inicie sesión"}, status_code=401)
     return RedirectResponse("/login", status_code=303)
@@ -109,16 +124,7 @@ async def iniciar_sesion(request: Request) -> Response:
         return RedirectResponse("/login?error=1", status_code=303)
 
     _intentos.pop(ip, None)
-    respuesta = RedirectResponse("/", status_code=303)
-    respuesta.set_cookie(
-        COOKIE,
-        crear_cookie(usuario),
-        max_age=config.sesion_horas * 3600,
-        httponly=True,
-        secure=config.cookie_segura,
-        samesite="lax",
-    )
-    return respuesta
+    return poner_cookie(RedirectResponse("/", status_code=303), usuario)
 
 
 @router.post("/logout")

@@ -48,3 +48,10 @@ def test_bloqueo_tras_cinco_fallos(con_login, cliente):
         assert entrar(cliente, "mala").headers["location"] == "/login?error=1"
     # Ni la contraseña correcta entra durante el bloqueo.
     assert entrar(cliente).headers["location"] == "/login?error=bloqueado"
+
+
+def test_sesion_permanente_se_renueva_en_cada_visita(con_login, cliente):
+    entrar(cliente)
+    r = cliente.get("/", follow_redirects=False)
+    assert r.status_code == 200
+    assert "max-age=34560000" in r.headers["set-cookie"].lower()  # 400 días
