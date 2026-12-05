@@ -135,9 +135,14 @@ body { display: flex; flex-direction: column; }
 .camara__estado[data-estado="sin-senal"] { color: var(--error); }
 
 /* --- Celular: una cámara por fila, con su proporción 16:9 ---------------- */
+/* Celular en vertical (diseño B): una columna y se desliza. "flex: none" deja que
+   el mosaico mida lo que miden sus 4 cámaras a 16:9; antes heredaba el alto de la
+   pantalla (flex: 1) y las cámaras se encogían hasta encimarse. El encabezado
+   queda fijo arriba mientras se desliza. */
 @media (max-width: 768px) {
-  .mosaico { grid-template-columns: 1fr; grid-template-rows: none; }
+  .mosaico { flex: none; grid-template-columns: 1fr; grid-template-rows: none; }
   .camara { aspect-ratio: 16 / 9; }
+  .encabezado { position: sticky; top: 0; z-index: 2; background: var(--fondo); }
 }
 
 @keyframes latido { 50% { opacity: 0.3; } }
