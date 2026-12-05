@@ -3,19 +3,27 @@
 Aplicación web que muestra **en vivo** las 4 cámaras del galerón en un mosaico 2×2.
 El sistema **solo transmite**: no graba ni guarda video en ningún momento.
 
+**Cómo se ve:**
+- **Desde cualquier celular por internet** (Tailscale Funnel + login), sin instalar nada.
+- **Celular vertical:** una cámara debajo de otra, completas, deslizando.
+- **Celular horizontal:** 2 cámaras grandes por fila; la segunda fila se ve deslizando.
+- **Tocar una cámara:** pantalla completa en horizontal (Android) con zoom de detalle:
+  pellizco hasta 4×, arrastre con un dedo y doble toque a 2×. "Ver las 4", Esc o el botón
+  atrás regresan al mosaico.
+
 > **¿Prefiere una app de escritorio?** Ver [escritorio/README.md](escritorio/README.md):
 > `GaleronEnVivo.exe` muestra las cámaras en su propia ventana, sin navegador.
 
 ## Arquitectura
 
 ```
-Navegador (LAN de la pollera o Tailscale)
-   │  HTTP :8080  → página del mosaico + señalización WHEP
-   ▼
-FastAPI (esta aplicación)
-   │  HTTP 127.0.0.1:8889/{cam}/whep  → solo intercambio SDP
-   ▼
-MediaMTX ──── video WebRTC (ICE :8189 UDP/TCP) ────► Navegador
+Celular por internet ── HTTPS (Tailscale Funnel, *.ts.net) ──┐
+Navegador en la LAN ─── HTTP :8080 ──────────────────────────┤
+                                                             ▼
+FastAPI (esta aplicación: login + proxy WHEP + proxy LL-HLS)
+   │  127.0.0.1:8889 WHEP (LAN)   │  127.0.0.1:8888 LL-HLS (internet)
+   ▼                              ▼
+MediaMTX ──── video WebRTC (ICE :8189 UDP/TCP) ────► Navegador en la LAN
    ▲
    │  RTSP (substream H.264)
 4 cámaras ZKTeco 854N22C-S7-MI (PoE)
@@ -25,6 +33,10 @@ MediaMTX ──── video WebRTC (ICE :8189 UDP/TCP) ────► Navegador
   nunca habla con MediaMTX para negociar, y solo se aceptan las cámaras de la lista blanca.
 - **El video no pasa por Python**: una vez negociada la conexión, los paquetes viajan
   directo de MediaMTX al navegador. La Raspberry Pi casi no gasta CPU en la aplicación.
+- **Dos transportes de video:** en la LAN (http) WebRTC, ~0.2 s de atraso; por internet
+  (https vía Funnel, que solo deja pasar HTTPS) LL-HLS a través del proxy de la app, que
+  exige sesión. En la VM saturada el HLS llegó con ~7–8 s de atraso; falta medirlo en la Pi.
+  `?hls=1` en la dirección fuerza HLS dentro de la LAN para diagnosticar.
 - **H.264 obligatorio** en el substream de las cámaras: los navegadores no reproducen
   H.265 por WebRTC de forma confiable.
 
@@ -85,7 +97,10 @@ Hay tres formas de ejecutarlo. Elija según lo que necesite:
 3. **Abrir http://127.0.0.1:8080.** *Por qué:* VirtualBox redirige el puerto 8080 de la
    laptop al 8080 de la VM, y **solo** en `127.0.0.1`: nadie más en la red Wi-Fi lo ve.
 4. **Comprobar:** los 4 recuadros dicen **"En vivo"** y http://127.0.0.1:8080/api/salud
-   responde `"estado":"ok"`.
+   responde `"estado":"ok"`. Con login activo, primero aparece la pantalla de acceso.
+5. **Desde el celular (opcional):** la VM publica la app con Funnel en su dirección
+   `https://….ts.net` (ver `tailscale funnel status` dentro de la VM). En la VM,
+   `/etc/camara-web.env` lleva `GALERON_COOKIE_SEGURA=false` porque la laptop entra por http.
 
 > La VM tiene **1 CPU** y ya trabaja al límite codificando las 4 cámaras falsas. Abra
 > **una sola** ventana a la vez: varias pestañas o ventanas la saturan y las cámaras
@@ -157,7 +172,13 @@ firewall antes de aplicarlo.
 ### C. Raspberry Pi 4
 
 Ver [despliegue/RASPBERRY.md](despliegue/RASPBERRY.md): sistema, MediaMTX, configuración
-de las cámaras ZKTeco, credenciales y verificación.
+de las cámaras ZKTeco, credenciales, login, Tailscale Funnel y verificación.
+
+**Plan para el entorno real:** la configuración final se hará en la Raspberry Pi con las
+4 cámaras cableadas punto a punto, administrándola de forma remota por SSH a través de
+**Tailscale** (la Pi se une al tailnet desde el primer arranque). Ahí quedan pendientes:
+rutas RTSP reales de cada ZKTeco, pruebas de estrés (cortes de luz, red y cámara, varios
+espectadores), atraso de LL-HLS, ancho de banda de subida y temperatura de la Pi.
 
 ## Configuración
 
@@ -209,3 +230,6 @@ Responde **200** si la app y MediaMTX funcionan y **503** si MediaMTX no contest
 | Todos en "Sin señal" | MediaMTX caído | `systemctl status mediamtx` |
 | La página no carga | App caída o firewall | `systemctl status camara-web`, `sudo nft list ruleset` |
 | "Conectando…" eterno desde fuera | Puerto 8189 bloqueado | Regla del 8189 en `nftables.conf` |
+| Por Funnel vuelve siempre al login | Cookie sin HTTPS o secreto cambiante | `GALERON_SECRETO_SESION` fijo en `/etc/camara-web.env` |
+| La página `.ts.net` no abre | Funnel apagado | `tailscale funnel status`; `sudo tailscale funnel --bg 8080` |
+| No gira ni pasa a pantalla completa | iPhone/Safari no lo permite | Normal: se amplía igual; girar el celular a mano |
