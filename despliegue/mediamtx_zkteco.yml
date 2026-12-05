@@ -26,7 +26,6 @@ webrtcIPsFromInterfacesExcludeList: [tailscale0]
 # webrtcAdditionalHosts: [100.x.y.z]
 
 rtmp: no
-hls: no
 srt: no
 moq: no
 metrics: no
@@ -68,3 +67,21 @@ paths:
     source: rtsp://configurar-en-camaras.env/cam3
   cam4:
     source: rtsp://configurar-en-camaras.env/cam4
+
+# --- HLS (acceso desde internet por Tailscale Funnel) ---
+# Funnel solo transporta HTTPS, y WebRTC necesita UDP/ICE directo: por eso,
+# fuera de la LAN el video viaja como HLS. MediaMTX empaqueta el mismo H.264
+# que ya recibe (no recodifica), así que el costo de CPU es mínimo.
+# Escucha SOLO en 127.0.0.1: nadie llega directo; la app FastAPI hace de proxy
+# y exige el login antes de entregar un solo segmento.
+hls: yes
+hlsAddress: 127.0.0.1:8888
+# LL-HLS: segmentos de 1 s partidos en trozos de 200 ms → ~1–3 s de atraso.
+# Con GOP de 2 s (cámaras) el segmento real dura lo que tarde el siguiente keyframe.
+hlsVariant: lowLatency
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsSegmentCount: 7          # mínimo que exige LL-HLS
+hlsAlwaysRemux: no          # solo empaqueta mientras alguien mira (ahorra CPU)
+hlsAllowOrigin: ''          # sin CORS: los pide la misma app, mismo origen
+hlsTrustedProxies: [127.0.0.1]
