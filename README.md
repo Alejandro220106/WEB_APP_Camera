@@ -40,8 +40,13 @@ Para pruebas se usa una VM Debian 12 que publica 4 cámaras simuladas con `ffmpe
 
 ## Seguridad
 
-- Sin login: el acceso lo controla la red. El firewall (`nftables`) solo deja entrar
-  desde la LAN de la pollera o por **Tailscale** (túnel WireGuard cifrado).
+- **Login obligatorio** (usuario + contraseña con hash bcrypt, cookie firmada HttpOnly/Secure
+  que se renueva sola: en la práctica se entra una vez por celular). Tras 5 intentos fallidos
+  la IP queda bloqueada 15 min.
+- **Acceso desde internet por Tailscale Funnel** (`https://<equipo>.<tailnet>.ts.net`): HTTPS
+  automático, sin abrir puertos en el router y compatible con CGNAT. Por ahí el video viaja como
+  LL-HLS; dentro de la LAN sigue siendo WebRTC (~0.2 s).
+- El firewall (`nftables`) solo deja entrar a la LAN de la pollera o por **Tailscale**.
 - MediaMTX escucha solo en `127.0.0.1` (WebRTC 8889, API 9997); hacia la red solo se
   abren el **8080** (app) y el **8189** (medios WebRTC).
 - Las URLs RTSP con credenciales de las cámaras viven en un `.env` que **no** se sube al repo.
@@ -163,6 +168,13 @@ Variables de entorno (o archivo `.env`) con el prefijo `GALERON_`:
 | `GALERON_MEDIAMTX_WEBRTC_URL` | `http://127.0.0.1:8889` | Servidor WebRTC/WHEP de MediaMTX |
 | `GALERON_MEDIAMTX_API_URL` | `http://127.0.0.1:9997` | API de MediaMTX (estado de cámaras) |
 | `GALERON_TIEMPO_ESPERA` | `5.0` | Segundos máximos de espera a MediaMTX |
+| `GALERON_MEDIAMTX_HLS_URL` | `http://127.0.0.1:8888` | Servidor LL-HLS de MediaMTX (internet) |
+| `GALERON_LOGIN_ACTIVO` | `true` | Exigir inicio de sesión |
+| `GALERON_USUARIO` | `pollera` | Usuario del login |
+| `GALERON_CLAVE_HASH` | *(vacío = nadie entra)* | Hash bcrypt de la contraseña |
+| `GALERON_SECRETO_SESION` | *(aleatorio al arrancar)* | Firma de la cookie; fijarlo para que un reinicio no cierre sesiones |
+| `GALERON_SESION_DIAS` | `400` | Vigencia de la sesión (se renueva en cada visita) |
+| `GALERON_COOKIE_SEGURA` | `true` | Cookie solo por HTTPS; `false` para entrar por http en la LAN |
 | `GALERON_TITULO` | `Galerón en vivo · Pollera El Gallón` | Título de la página |
 
 ## Calidad

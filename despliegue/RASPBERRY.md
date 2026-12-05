@@ -70,6 +70,19 @@ echo "GALERON_TIEMPO_ESPERA=12" | sudo tee /etc/camara-web.env
 sudo bash despliegue/instalar.sh real
 ```
 
+### Login (obligatorio antes de publicar en internet)
+
+```bash
+PY=/opt/camara-web/.venv/bin/python
+# Hash de la contraseña: getpass la pide sin mostrarla ni dejarla en el historial.
+HASH=$($PY -c "import bcrypt,getpass;print(bcrypt.hashpw(getpass.getpass('Clave: ').encode()[:72],bcrypt.gensalt()).decode())")
+# Secreto FIJO de la cookie: así un reinicio o un apagón no cierra las sesiones.
+SECRETO=$($PY -c "import secrets;print(secrets.token_hex(32))")
+printf "GALERON_USUARIO=pollera\nGALERON_CLAVE_HASH='%s'\nGALERON_SECRETO_SESION=%s\n" \
+  "$HASH" "$SECRETO" | sudo tee -a /etc/camara-web.env >/dev/null
+sudo chmod 600 /etc/camara-web.env && sudo systemctl restart camara-web
+```
+
 `instalar.sh real` carga `mediamtx_zkteco.yml`, conecta el archivo de credenciales
 a MediaMTX, aplica el firewall e instala el servicio de la app.
 
@@ -89,7 +102,40 @@ a MediaMTX, aplica el firewall e instala el servicio de la app.
 `throttled=0x0`; otro valor indica bajo voltaje o calor). No hay mediciones publicadas
 de este escenario en una Pi 4 de 2 GB: esta prueba es la que lo confirma.
 
-**Acceso remoto:** `tailscale status` debe mostrar la conexión como *direct*. Si dice
+## 6. Acceso desde internet (Tailscale Funnel, gratis)
+
+Funnel publica la app en `https://<nombre-de-la-pi>.<tailnet>.ts.net` con HTTPS
+automático. La conexión es solo **de salida** desde la Pi: no se abre ningún puerto en
+el router y funciona aunque el proveedor use CGNAT. Cualquier celular entra con el
+navegador, sin instalar nada.
+
+1. En <https://login.tailscale.com/admin> → **DNS**: activar *MagicDNS* y *HTTPS Certificates*.
+2. En **Access controls**, permitir Funnel (la consola lo ofrece al correr el paso 3):
+   `"nodeAttrs": [{"target": ["autogroup:member"], "attr": ["funnel"]}]`
+3. En la Pi:
+
+```bash
+sudo tailscale funnel --bg 8080   # --bg: queda guardado y vuelve solo tras reiniciar
+tailscale funnel status           # muestra la dirección pública https://...ts.net
+```
+
+Para retirarlo: `sudo tailscale funnel --https=443 off`.
+
+**Qué ve quien entra por Funnel:** el login y, tras entrar, el mosaico por **LL-HLS**
+(WebRTC no atraviesa el túnel). En la LAN se sigue usando `http://192.168.10.x:8080` con
+WebRTC; como ahí no hay HTTPS, para iniciar sesión desde la LAN se agrega
+`GALERON_COOKIE_SEGURA=false` en `/etc/camara-web.env`.
+
+**Ancho de banda:** cada persona mirando consume ~2 Mbps de **subida** del galerón
+(4 cámaras × ~500 kbps). Funnel no publica un límite fijo, pero no es para mucho
+tráfico: probar con 2–3 celulares a la vez en el entorno real, y medir ahí el atraso
+(en la VM saturada fue de 7–8 s).
+
+**Verificar desde datos móviles** (wifi apagado): abrir la dirección `.ts.net`, entrar
+y ver las 4 cámaras "En vivo". `curl -sI https://<dirección>.ts.net/api/salud` debe
+responder `200` sin login (lo usa Uptime Kuma).
+
+**Acceso remoto (equipos del tailnet):** `tailscale status` debe mostrar la conexión como *direct*. Si dice
 *relay*, el video pasa por servidores DERP con ancho de banda limitado.
 
 Con `sourceOnDemand` el estado de `/api/camaras` dice `false` mientras nadie esté mirando:
