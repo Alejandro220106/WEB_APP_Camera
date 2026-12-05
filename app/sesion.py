@@ -17,7 +17,7 @@ from urllib.parse import parse_qs
 
 import bcrypt
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from app.config import obtener_configuracion
 
@@ -95,6 +95,22 @@ async def exigir_sesion(request: Request, siguiente):
     if ruta.startswith("/api/"):
         return JSONResponse({"detail": "Inicie sesión"}, status_code=401)
     return RedirectResponse("/login", status_code=303)
+
+
+ERRORES = {
+    "1": "Usuario o contraseña incorrectos.",
+    "bloqueado": "Demasiados intentos. Espera 15 minutos.",
+}
+
+
+@router.get("/login", response_class=HTMLResponse)
+async def pantalla_login(request: Request, error: str = "") -> HTMLResponse:
+    """Formulario de acceso. El error llega por la URL solo como clave fija:
+    nunca se muestra texto arbitrario recibido del usuario."""
+    from app.rutas.paginas import plantillas  # import local: evita un ciclo
+
+    contexto = {"titulo": obtener_configuracion().titulo, "error": ERRORES.get(error)}
+    return plantillas.TemplateResponse(request, "login.html", contexto)
 
 
 @router.post("/login")

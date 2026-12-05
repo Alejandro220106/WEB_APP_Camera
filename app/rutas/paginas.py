@@ -26,5 +26,7 @@ async def mosaico(
     de cámara con caracteres especiales nunca puede inyectar HTML.
     """
     return plantillas.TemplateResponse(
-        request, "index.html", {"titulo": config.titulo, "camaras": config.camaras}
+        request,
+        "index.html",
+        {"titulo": config.titulo, "camaras": config.camaras, "login_activo": config.login_activo},
     )

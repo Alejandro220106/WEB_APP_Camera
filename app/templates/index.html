@@ -12,6 +12,11 @@
     <div class="encabezado__info">
       <span class="en-vivo" aria-label="Transmisión en vivo">EN VIVO</span>
       <time id="reloj" class="reloj">--:--:--</time>
+      {# Solo con login activo (acceso por internet). POST: un enlace GET
+         permitiría cerrar la sesión de alguien con una simple imagen. #}
+      {% if login_activo %}
+      <form method="post" action="/logout"><button class="salir" type="submit">Salir</button></form>
+      {% endif %}
     </div>
   </header>
 

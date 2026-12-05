@@ -146,3 +146,48 @@ body { display: flex; flex-direction: column; }
 @media (prefers-reduced-motion: reduce) {
   .en-vivo::before { animation: none; }
 }
+
+/* --- Pantalla de inicio de sesión (diseño A: tarjeta centrada) ---------------- */
+.acceso { min-height: 100dvh; display: grid; place-items: center; padding: calc(var(--espacio) * 2); }
+.acceso__caja { width: min(100%, 360px); display: grid; gap: calc(var(--espacio) * 2); }
+.acceso__marca { text-align: center; }
+.acceso__marca h1 { margin: var(--espacio) 0 0; font-size: 1.125rem; font-weight: 600; }
+.acceso__tarjeta {
+  display: grid;
+  gap: var(--espacio);
+  padding: calc(var(--espacio) * 2);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: calc(var(--espacio) * 1.5);
+}
+.acceso__tarjeta label { font-size: 0.8125rem; color: var(--texto-suave); }
+.acceso__tarjeta input {
+  width: 100%;
+  min-height: 44px;            /* objetivo táctil cómodo en celular */
+  padding: 0 calc(var(--espacio) * 1.5);
+  font-size: 1rem;             /* ≥16 px: evita el zoom automático de iPhone */
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: var(--espacio);
+}
+.acceso__clave { position: relative; }
+.acceso__clave input { padding-right: 48px; }
+.acceso__clave button {
+  position: absolute; inset: 0 0 0 auto; width: 44px;
+  background: none; border: 0; color: var(--texto-suave); cursor: pointer;
+}
+.acceso__error { margin: 0; font-size: 0.8125rem; color: #ff8b8e; }
+.acceso__entrar, .salir {
+  min-height: 44px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--fondo);
+  background: var(--texto);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.acceso__entrar { margin-top: var(--espacio); }
+.acceso__nota { margin: 0; text-align: center; font-size: 0.75rem; color: var(--texto-suave); }
+.salir { min-height: 32px; padding: 0 calc(var(--espacio) * 1.5); font-size: 0.8125rem; }

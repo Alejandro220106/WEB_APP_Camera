@@ -55,3 +55,8 @@ def test_sesion_permanente_se_renueva_en_cada_visita(con_login, cliente):
     r = cliente.get("/", follow_redirects=False)
     assert r.status_code == 200
     assert "max-age=34560000" in r.headers["set-cookie"].lower()  # 400 días
+
+
+def test_pantalla_login_muestra_solo_errores_conocidos(con_login, cliente):
+    assert "incorrectos" in cliente.get("/login?error=1").text
+    assert "<script>x" not in cliente.get("/login?error=<script>x").text

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · {{ titulo }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/estilos.css') }}">
+</head>
+<body class="acceso">
+  {# Diseño A: tarjeta centrada. Un formulario HTML normal (sin JavaScript
+     obligatorio): funciona en cualquier celular, incluso en navegadores viejos. #}
+  <main class="acceso__caja">
+    <header class="acceso__marca">
+      <span class="en-vivo">EN VIVO</span>
+      <h1>{{ titulo }}</h1>
+    </header>
+    <form class="acceso__tarjeta" method="post" action="/login">
+      <label for="usuario">Usuario</label>
+      <input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required>
+      <label for="clave">Contraseña</label>
+      <div class="acceso__clave">
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+        <button type="button" id="ver-clave" aria-label="Mostrar contraseña">👁</button>
+      </div>
+      {% if error %}<p class="acceso__error" role="alert">{{ error }}</p>{% endif %}
+      <button class="acceso__entrar" type="submit">Entrar</button>
+    </form>
+    <p class="acceso__nota">🔒 Conexión cifrada</p>
+  </main>
+  <script>
+    // Ojo: alterna entre ver y ocultar la contraseña (útil al escribir en el celular).
+    document.getElementById("ver-clave").addEventListener("click", (e) => {
+      const campo = document.getElementById("clave");
+      const visible = campo.type === "text";
+      campo.type = visible ? "password" : "text";
+      e.currentTarget.setAttribute("aria-label", visible ? "Mostrar contraseña" : "Ocultar contraseña");
+    });
+  </script>
+</body>
+</html>
