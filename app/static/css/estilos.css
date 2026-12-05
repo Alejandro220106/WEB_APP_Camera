@@ -145,6 +145,17 @@ body { display: flex; flex-direction: column; }
   .encabezado { position: sticky; top: 0; z-index: 2; background: var(--fondo); }
 }
 
+/* Celular en horizontal: 2 columnas grandes. Cada cámara toma la mitad del ancho
+   a 16:9, así que la primera fila llena la pantalla y la segunda se ve deslizando.
+   "max-height: 500px" distingue un celular acostado de una computadora o tableta,
+   que siguen con el 2×2 que cabe entero en pantalla. Va después de la regla
+   vertical para ganarle cuando ambas aplican. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mosaico { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
+  .camara { aspect-ratio: 16 / 9; }
+  .encabezado { position: sticky; top: 0; z-index: 2; background: var(--fondo); }
+}
+
 @keyframes latido { 50% { opacity: 0.3; } }
 
 /* Accesibilidad: sin animaciones si el sistema pide reducir movimiento. */
