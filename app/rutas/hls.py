@@ -27,8 +27,9 @@ ARCHIVO_HLS = re.compile(r"^[A-Za-z0-9_-]{1,64}\.(m3u8|mp4)$")
 
 # Parámetros de LL-HLS: el reproductor pide "avísame cuando exista el trozo N"
 # y MediaMTX retiene la respuesta hasta tenerlo (bloqueo de lista). Solo estos
-# pasan; cualquier otro parámetro se descarta.
-PARAMETROS_LLHLS = ("_HLS_msn", "_HLS_part", "_HLS_skip")
+# pasan, más "session": el id con el que MediaMTX enlaza las sublistas y trozos
+# a la misma sesión de reproducción. Cualquier otro parámetro se descarta.
+PARAMETROS_LLHLS = ("_HLS_msn", "_HLS_part", "_HLS_skip", "session")
 
 TIPOS = {"m3u8": "application/vnd.apple.mpegurl", "mp4": "video/mp4"}
 
@@ -49,6 +50,11 @@ async def archivo_hls(
     if not ARCHIVO_HLS.fullmatch(archivo):
         raise HTTPException(status_code=404, detail="Archivo no encontrado")
     parametros = {k: v for k, v in request.query_params.items() if k in PARAMETROS_LLHLS}
+    if archivo == "index.m3u8":
+        # MediaMTX (v1.21+) redirige la primera petición a "?cookieCheck=1" para
+        # comprobar si el navegador guarda cookies (las usa para su propio login,
+        # que aquí no se usa). El proxy no es un navegador: se salta la prueba.
+        parametros["cookieCheck"] = "1"
     try:
         respuesta = await cliente.get(f"/{cam}/{archivo}", params=parametros)
     except httpx.TimeoutException as error:

@@ -9,6 +9,9 @@
  * - Con la pestaña oculta se cierran las sesiones: nadie está mirando, así que
  *   no tiene sentido gastar ancho de banda de la Raspberry Pi ni de la red.
  * - Clic en una cámara → vista ampliada; "Ver las 4", Esc o "atrás" → mosaico.
+ * - Transporte: en la LAN (http) WebRTC, ~0.2 s de atraso; por internet
+ *   (Tailscale Funnel, siempre https) LL-HLS, ~1–3 s, porque WebRTC no pasa
+ *   por el túnel. Ambos clientes tienen la misma interfaz.
  */
 (() => {
   "use strict";
@@ -18,6 +21,10 @@
   // Si una negociación no llega a "En vivo" en este lapso (ICE colgado, red
   // inestable), se da por fallida y entra al ciclo normal de reintentos.
   const LIMITE_CONEXION_MS = 15000;
+  // "?hls=1" fuerza HLS dentro de la LAN: sirve para probar y diagnosticar.
+  const USAR_HLS =
+    location.protocol === "https:" || new URLSearchParams(location.search).get("hls") === "1";
+  const Cliente = USAR_HLS ? window.ClienteHls : ClienteWhep;
   const TEXTOS = { "conectando": "Conectando…", "en-vivo": "En vivo", "sin-senal": "Sin señal" };
 
   class Recuadro {
@@ -36,7 +43,7 @@
     async conectar() {
       this.detener();
       this.#mostrar("conectando");
-      const cliente = new ClienteWhep(this.cam);
+      const cliente = new Cliente(this.cam);
       this.cliente = cliente;
 
       this.limite = setTimeout(() => {
@@ -103,7 +110,7 @@
   setInterval(actualizarReloj, 1000);
 
   // --- Arranque ---------------------------------------------------------------
-  if (!("RTCPeerConnection" in window)) {
+  if (!USAR_HLS && !("RTCPeerConnection" in window)) {
     document.querySelectorAll(".camara__estado").forEach((e) => {
       e.dataset.estado = "sin-senal";
       e.textContent = "Navegador sin WebRTC";

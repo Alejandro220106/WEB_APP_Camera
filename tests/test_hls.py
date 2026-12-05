@@ -13,7 +13,11 @@ def test_entrega_lista_y_reenvia_parametros_llhls(cliente, mediamtx):
     assert r.headers["content-type"].startswith("application/vnd.apple.mpegurl")
     assert r.headers["cache-control"] == "no-store"
     # Solo pasan los parámetros de LL-HLS; "otro" se descarta.
-    assert dict(ruta.calls.last.request.url.params) == {"_HLS_msn": "5", "_HLS_part": "2"}
+    assert dict(ruta.calls.last.request.url.params) == {
+        "_HLS_msn": "5",
+        "_HLS_part": "2",
+        "cookieCheck": "1",
+    }
 
 
 def test_entrega_trozo_mp4(cliente, mediamtx):
