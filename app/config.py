@@ -33,6 +33,8 @@ class Configuracion(BaseSettings):
     # directamente para la señalización; siempre pasa por esta aplicación.
     mediamtx_webrtc_url: str = "http://127.0.0.1:8889"
     mediamtx_api_url: str = "http://127.0.0.1:9997"
+    # Servidor LL-HLS (acceso desde internet). También solo local.
+    mediamtx_hls_url: str = "http://127.0.0.1:8888"
 
     # Tiempo máximo (segundos) para esperar a MediaMTX. Si no responde en ese
     # lapso se devuelve un error claro y el navegador reintenta por su cuenta.

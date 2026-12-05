@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.config import obtener_configuracion
-from app.rutas import paginas, salud, whep
+from app.rutas import hls, paginas, salud, whep
 
 # Formato simple, una línea por evento: journald ya agrega fecha, equipo y servicio.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -41,9 +41,16 @@ async def ciclo_de_vida(aplicacion: FastAPI) -> AsyncIterator[None]:
         httpx.AsyncClient(
             base_url=config.mediamtx_api_url, timeout=config.tiempo_espera
         ) as cliente_api,
+        # HLS: LL-HLS retiene cada lista hasta que exista el trozo pedido
+        # (bloqueo de lista), así que la espera de lectura es más holgada.
+        httpx.AsyncClient(
+            base_url=config.mediamtx_hls_url,
+            timeout=httpx.Timeout(config.tiempo_espera, read=config.tiempo_espera * 2),
+        ) as cliente_hls,
     ):
         aplicacion.state.cliente_mediamtx = cliente_webrtc
         aplicacion.state.cliente_api = cliente_api
+        aplicacion.state.cliente_hls = cliente_hls
         yield
 
 
@@ -70,6 +77,7 @@ def crear_aplicacion() -> FastAPI:
     aplicacion.include_router(paginas.router)
     aplicacion.include_router(salud.router)
     aplicacion.include_router(whep.router)
+    aplicacion.include_router(hls.router)
     return aplicacion
 
 

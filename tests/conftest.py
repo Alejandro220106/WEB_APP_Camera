@@ -14,6 +14,7 @@ from app.main import crear_aplicacion
 
 WEBRTC = "http://mediamtx-falso:8889"
 API = "http://mediamtx-falso:9997"
+HLS = "http://mediamtx-falso:8888"
 
 
 @pytest.fixture
@@ -21,6 +22,7 @@ def mediamtx(monkeypatch):
     """MediaMTX simulado. Cada prueba define qué responde cada ruta."""
     monkeypatch.setenv("GALERON_MEDIAMTX_WEBRTC_URL", WEBRTC)
     monkeypatch.setenv("GALERON_MEDIAMTX_API_URL", API)
+    monkeypatch.setenv("GALERON_MEDIAMTX_HLS_URL", HLS)
     # La configuración está en caché (lru_cache): se limpia para que lea
     # las variables de esta prueba y no las de una anterior.
     obtener_configuracion.cache_clear()
