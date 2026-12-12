@@ -48,7 +48,7 @@ def temperatura_zona(carpeta: Path, zona: int, t: float, periodo: float) -> floa
         return float((carpeta / f"forzar_{zona + 1}").read_text().strip().replace(",", "."))
     except (OSError, ValueError):
         fase = t / periodo * 2 * math.pi + zona * 0.7
-        return 26.5 + 0.4 * zona + 2.5 * math.sin(fase) + random.uniform(-0.15, 0.15)
+        return 26.5 + 0.4 * zona + 2.5 * math.sin(fase) + random.uniform(-0.15, 0.15)  # noqa: S311 (ruido, no es seguridad)
 
 
 def simular(carpeta: Path, t: float, periodo: float = 900.0) -> None:
