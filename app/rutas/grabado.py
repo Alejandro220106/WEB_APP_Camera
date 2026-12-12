@@ -6,13 +6,18 @@ aquí, con el reloj de la Raspberry y no con el del celular.
 """
 
 import math
+import tempfile
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
 
+from app.clips import obtener_clip
+from app.config import Configuracion, obtener_configuracion
 from app.rutas.whep import validar_camara
 
 router = APIRouter(prefix="/api/camaras", tags=["grabado"])
@@ -76,3 +81,26 @@ async def donde_hay_video(
     if trozo is None or (hace is not None and trozo[0] > buscado + DURACION_S):
         return {"disponible": False, "ahora": int(ahora)}
     return {"disponible": True, "inicio": trozo[0], "duracion": trozo[1], "ahora": int(ahora)}
+
+
+@router.get("/{cam}/grabado/{inicio}.mp4")
+async def clip(
+    cam: Annotated[str, Depends(validar_camara)],
+    cliente: Annotated[httpx.AsyncClient, Depends(obtener_cliente_playback)],
+    config: Annotated[Configuracion, Depends(obtener_configuracion)],
+    inicio: int,
+    duracion: Annotated[int, Query(ge=2, le=DURACION_S)] = DURACION_S,
+) -> FileResponse:
+    """El trozo en MP4, con soporte de Range."""
+    ahora = time.time()
+    # Solo video ya escrito y dentro de la ventana (con holgura para quien va viendo).
+    if not ahora - VENTANA_S - 120 <= inicio <= ahora - duracion - 3:
+        raise HTTPException(status_code=404, detail="No hay video de esa hora")
+    carpeta = Path(config.carpeta_clips or Path(tempfile.gettempdir()) / "galeron-clips")
+    parametros = {"path": cam, "start": rfc3339(inicio), "duration": duracion, "format": "mp4"}
+    archivo = await obtener_clip(
+        cliente, carpeta, f"{cam}-{inicio}-{duracion}.mp4", parametros, inicio
+    )
+    return FileResponse(
+        archivo, media_type="video/mp4", headers={"Cache-Control": "private, max-age=300"}
+    )

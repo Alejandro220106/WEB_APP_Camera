@@ -3,6 +3,7 @@
 import time
 from datetime import UTC, datetime
 
+from app.config import obtener_configuracion
 from app.rutas.grabado import buscar_trozo
 from tests.conftest import PLAYBACK
 
@@ -32,3 +33,24 @@ def test_entradas_invalidas_y_sin_grabacion(cliente, mediamtx):
     assert cliente.get("/api/camaras/cam1/grabado").status_code == 422
     assert cliente.get("/api/camaras/cam1/grabado?hace=nan").status_code == 422
     assert cliente.get("/api/camaras/cam9/grabado?hace=300").status_code == 404
+
+
+def test_clip_con_range_y_una_sola_descarga(cliente, mediamtx, tmp_path, monkeypatch):
+    monkeypatch.setenv("GALERON_CARPETA_CLIPS", str(tmp_path))
+    obtener_configuracion.cache_clear()
+    ruta = mediamtx.get(f"{PLAYBACK}/get").respond(200, content=b"0123456789")
+    url = f"/api/camaras/cam1/grabado/{int(time.time()) - 600}.mp4"
+    r = cliente.get(url, headers={"Range": "bytes=0-1"})
+    assert r.status_code == 206
+    assert r.content == b"01"
+    assert cliente.get(url).content == b"0123456789"
+    assert ruta.call_count == 1
+
+
+def test_clip_fuera_de_la_ventana_o_sin_datos(cliente, mediamtx, tmp_path, monkeypatch):
+    monkeypatch.setenv("GALERON_CARPETA_CLIPS", str(tmp_path))
+    obtener_configuracion.cache_clear()
+    mediamtx.get(f"{PLAYBACK}/get").respond(404)
+    ahora = int(time.time())
+    for inicio in (ahora - 7200, ahora, ahora - 600):
+        assert cliente.get(f"/api/camaras/cam1/grabado/{inicio}.mp4").status_code == 404

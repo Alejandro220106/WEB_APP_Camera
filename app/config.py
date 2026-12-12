@@ -39,6 +39,9 @@ class Configuracion(BaseSettings):
     # Reproducción de lo grabado. También solo local.
     mediamtx_playback_url: str = "http://127.0.0.1:9996"
 
+    # Carpeta temporal de los trozos grabados. Vacío = /tmp del servicio.
+    carpeta_clips: str = ""
+
     # Tiempo máximo (segundos) para esperar a MediaMTX. Si no responde en ese
     # lapso se devuelve un error claro y el navegador reintenta por su cuenta.
     tiempo_espera: float = Field(default=5.0, gt=0, le=30)
