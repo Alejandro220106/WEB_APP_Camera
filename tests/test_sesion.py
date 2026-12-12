@@ -60,3 +60,9 @@ def test_sesion_permanente_se_renueva_en_cada_visita(con_login, cliente):
 def test_pantalla_login_muestra_solo_errores_conocidos(con_login, cliente):
     assert "incorrectos" in cliente.get("/login?error=1").text
     assert "<script>x" not in cliente.get("/login?error=<script>x").text
+
+
+def test_login_con_sesion_vigente_va_directo(con_login, cliente):
+    assert cliente.get("/login").headers["cache-control"] == "no-store"
+    entrar(cliente)
+    assert cliente.get("/login", follow_redirects=False).headers["location"] == "/"

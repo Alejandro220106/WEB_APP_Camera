@@ -99,18 +99,24 @@ async def exigir_sesion(request: Request, siguiente):
 
 ERRORES = {
     "1": "Usuario o contraseña incorrectos.",
-    "bloqueado": "Demasiados intentos. Espera 15 minutos.",
+    "bloqueado": "Demasiados intentos. Espere 15 minutos.",
 }
 
 
 @router.get("/login", response_class=HTMLResponse)
-async def pantalla_login(request: Request, error: str = "") -> HTMLResponse:
+async def pantalla_login(request: Request, error: str = "") -> Response:
     """Formulario de acceso. El error llega por la URL solo como clave fija:
     nunca se muestra texto arbitrario recibido del usuario."""
     from app.rutas.paginas import plantillas  # import local: evita un ciclo
 
+    # Con sesión vigente, "atrás" no debe volver a pedir la contraseña.
+    if sesion_valida(request.cookies.get(COOKIE)):
+        return RedirectResponse("/", status_code=303)
+
     contexto = {"titulo": obtener_configuracion().titulo, "error": ERRORES.get(error)}
-    return plantillas.TemplateResponse(request, "login.html", contexto)
+    return plantillas.TemplateResponse(
+        request, "login.html", contexto, headers={"Cache-Control": "no-store"}
+    )
 
 
 @router.post("/login")
