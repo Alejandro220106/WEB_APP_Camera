@@ -38,6 +38,7 @@
       this.url = `/api/camaras/${encodeURIComponent(cam)}/hls/index.m3u8`;
       this.hls = null;
       this.video = null;
+      this.cerrado = false; // cerrar() puede llegar mientras conectar() espera
       this.alReproducir = () => this.dispatchEvent(new Event("conectado"));
       this.alFallar = () => this.dispatchEvent(new Event("desconectado"));
     }
@@ -51,6 +52,9 @@
         video.src = this.url; // Safari: HLS nativo, sin librerías
       } else {
         const Hls = await cargarHlsJs();
+        // Si cerraron mientras se descargaba la librería, no se crea el reproductor:
+        // nadie tendría ya una referencia para detenerlo y seguiría bajando video.
+        if (this.cerrado) return;
         if (!Hls.isSupported()) throw new Error("Navegador sin soporte de video HLS");
         this.hls = new Hls({
           lowLatencyMode: true,      // usa los trozos de 200 ms de LL-HLS
@@ -70,6 +74,7 @@
     }
 
     cerrar() {
+      this.cerrado = true;
       this.hls?.destroy();
       this.hls = null;
       if (this.video) {

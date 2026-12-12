@@ -24,6 +24,7 @@ class ClienteWhep extends EventTarget {
 
   /** Inicia la negociación y entrega el MediaStream al <video>. */
   async conectar(video) {
+    this.video = video;
     this.pc = new RTCPeerConnection();
     this.pc.addTransceiver("video", { direction: "recvonly" });
     this.pc.addTransceiver("audio", { direction: "recvonly" });
@@ -39,7 +40,9 @@ class ClienteWhep extends EventTarget {
     };
 
     const oferta = await this.pc.createOffer();
+    if (this.cerrado) return; // cerraron mientras se preparaba la oferta
     await this.pc.setLocalDescription(oferta);
+    if (this.cerrado) return;
     this.oferta = ClienteWhep.#leerOferta(oferta.sdp);
 
     const respuesta = await fetch(this.urlInicio, {
@@ -47,12 +50,20 @@ class ClienteWhep extends EventTarget {
       headers: { "Content-Type": "application/sdp" },
       body: oferta.sdp,
     });
+    if (this.cerrado) {
+      // La sesión se creó cuando ya nadie la quería: se borra en el servidor.
+      const url = respuesta.status === 201 && respuesta.headers.get("Location");
+      if (url) fetch(url, { method: "DELETE", keepalive: true }).catch(() => {});
+      return;
+    }
     if (respuesta.status !== 201) {
       throw new Error(`La negociación falló (HTTP ${respuesta.status})`);
     }
     this.urlSesion = respuesta.headers.get("Location");
     this.etag = respuesta.headers.get("ETag");
-    await this.pc.setRemoteDescription({ type: "answer", sdp: await respuesta.text() });
+    const sdp = await respuesta.text();
+    if (this.cerrado) return; // cerrar() ya mandó el DELETE
+    await this.pc.setRemoteDescription({ type: "answer", sdp });
 
     // Candidatos que llegaron mientras esperábamos la respuesta del POST.
     this.#enviarCandidatos();
@@ -60,6 +71,9 @@ class ClienteWhep extends EventTarget {
 
   /** Cierra la sesión. keepalive: el DELETE sale aunque la pestaña se esté cerrando. */
   cerrar() {
+    this.cerrado = true;
+    // Sin esto queda el último cuadro en pantalla y parece video en vivo.
+    if (this.video) this.video.srcObject = null;
     if (this.urlSesion) {
       fetch(this.urlSesion, { method: "DELETE", keepalive: true }).catch(() => {});
     }
