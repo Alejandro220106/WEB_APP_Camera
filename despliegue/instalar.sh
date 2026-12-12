@@ -29,11 +29,13 @@ apt-get update -qq
 apt-get install -y -qq python3-venv rsync curl >/dev/null
 # Usuario sin shell ni home: si alguien comprometiera la app, no obtiene una sesión.
 id camara-web &>/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin camara-web
+id galeron-temp &>/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin galeron-temp
 
 echo "==> 2/5 Código y entorno virtual en $DESTINO"
 mkdir -p "$DESTINO"
 # --delete: lo que se borró del repo también desaparece del servidor.
-rsync -a --delete --exclude ".venv" --exclude "__pycache__" app requirements.txt "$DESTINO/"
+rsync -a --delete --exclude ".venv" --exclude "__pycache__" \
+  app temperatura requirements.txt despliegue/limpiar_grabaciones.sh "$DESTINO/"
 [[ -d "$DESTINO/.venv" ]] || python3 -m venv "$DESTINO/.venv"
 "$DESTINO/.venv/bin/pip" install -q --upgrade pip
 "$DESTINO/.venv/bin/pip" install -q -r "$DESTINO/requirements.txt"
@@ -54,8 +56,15 @@ if [[ $MODO == real ]]; then
 [Service]
 EnvironmentFile=/etc/mediamtx/camaras.env
 CONF
-  systemctl daemon-reload
 fi
+if [[ $MODO == sim ]]; then
+  # Carpeta /var/lib/mediamtx escribible por el servicio, para la grabación.
+  mkdir -p /etc/systemd/system/mediamtx.service.d
+  printf '[Service]\nStateDirectory=mediamtx\nStateDirectoryMode=0750\n' \
+    > /etc/systemd/system/mediamtx.service.d/grabacion.conf
+fi
+# Recargar ANTES de reiniciar: si no, los "drop-in" recién escritos no se aplican.
+systemctl daemon-reload
 systemctl restart mediamtx
 
 echo "==> 4/5 Firewall (se valida ANTES de aplicar)"
@@ -68,6 +77,31 @@ install -m 644 despliegue/camara-web.service /etc/systemd/system/camara-web.serv
 systemctl daemon-reload
 systemctl enable --now camara-web
 systemctl restart camara-web
+
+echo "==> Temperatura y limpieza de grabaciones"
+for unidad in galeron-limpieza.service galeron-limpieza.timer; do
+  install -m 644 "despliegue/$unidad" "/etc/systemd/system/$unidad"
+done
+if [[ $MODO == sim ]]; then
+  install -m 644 despliegue/galeron-temp.service /etc/systemd/system/galeron-temp.service
+  systemctl daemon-reload
+  systemctl enable galeron-temp
+  systemctl restart galeron-temp     # restart: toma el código nuevo al actualizar
+else
+  # Con hardware real no se muestran datos inventados.
+  systemctl disable --now galeron-temp 2>/dev/null || true
+  systemctl daemon-reload
+fi
+systemctl enable --now galeron-limpieza.timer
+
+if [[ $MODO == sim ]]; then
+  echo "==> Comprobando que se esté grabando (puede tardar unos segundos)"
+  for intento in $(seq 30); do
+    curl -fsS "http://127.0.0.1:9996/list?path=cam1" >/dev/null 2>&1 && break
+    [[ $intento -lt 30 ]] || { echo "No hay grabación: journalctl -u mediamtx" >&2; exit 1; }
+    sleep 1
+  done
+fi
 
 # Espera hasta 15 s a que la app responda.
 for _ in $(seq 15); do

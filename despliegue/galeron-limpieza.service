@@ -1,0 +1,13 @@
+[Unit]
+Description=Galeron: borrar grabaciones viejas
+
+[Service]
+Type=oneshot
+User=mediamtx
+Group=mediamtx
+ExecStart=/bin/bash /opt/camara-web/limpiar_grabaciones.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=-/var/lib/mediamtx

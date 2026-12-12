@@ -1,0 +1,33 @@
+# Temperatura SIMULADA (datos de prueba): solo se instala en modo "sim".
+[Unit]
+Description=Galeron: temperatura de las 4 zonas (simulada)
+
+[Service]
+User=galeron-temp
+Group=galeron-temp
+WorkingDirectory=/opt/camara-web
+ExecStart=/usr/bin/python3 -m temperatura.control --simular --w1 /run/galeron/w1
+# /run/galeron vive en RAM; la app lee de ahí el estado.
+RuntimeDirectory=galeron
+RuntimeDirectoryMode=0755
+UMask=0022
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+SystemCallFilter=@system-service
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target
