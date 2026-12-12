@@ -1,15 +1,21 @@
 # Galerón en vivo · Pollera El Gallón
 
-Aplicación web que muestra **en vivo** las 4 cámaras del galerón en un mosaico 2×2.
-El sistema **solo transmite**: no graba ni guarda video en ningún momento.
+Aplicación web para ver las 4 cámaras del galerón y la temperatura de sus 4 zonas,
+pensada para que la use el dueño desde su celular (letra y botones grandes).
 
-**Cómo se ve:**
-- **Desde cualquier celular por internet** (Tailscale Funnel + login), sin instalar nada.
-- **Celular vertical:** una cámara debajo de otra, completas, deslizando.
-- **Celular horizontal:** 2 cámaras grandes por fila; la segunda fila se ve deslizando.
-- **Tocar una cámara:** pantalla completa en horizontal (Android) con zoom de detalle:
-  pellizco hasta 4×, arrastre con un dedo y doble toque a 2×. "Ver las 4", Esc o el botón
-  atrás regresan al mosaico.
+**Tres pestañas:**
+- **Cámaras:** 2 en vivo y "Ver cámaras 3 y 4" (en computadora y en el .exe, las 4). Tocar una
+  la amplía, con zoom por pellizco o doble toque; "Cerrar" o el botón atrás vuelven.
+- **Temperatura:** 4 zonas con su ventilador (encendido arriba de 28 °C). Si no hay un dato
+  reciente dice "Sin datos", nunca "Todo bien".
+- **Grabado:** la última hora de cada cámara ("¿Hace cuánto?": 2 a 45 minutos).
+
+**En modo de pruebas** (`instalar.sh sim`) las cámaras y los sensores son simulados y se graba
+la última hora (unos 0.9 GB; 22 GB escritos al día). **Con las cámaras reales** (`real`) no se
+graba y la temperatura aparece "Sin datos" hasta conectar los sensores.
+
+**Desde internet:** Tailscale Funnel + login. En el celular, "Agregar a la pantalla de inicio"
+la deja como una app.
 
 > **¿Prefiere una app de escritorio?** Ver [escritorio/README.md](escritorio/README.md):
 > `GaleronEnVivo.exe` muestra las cámaras en su propia ventana, sin navegador.

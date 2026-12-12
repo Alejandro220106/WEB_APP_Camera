@@ -18,7 +18,7 @@ Guía para pasar de la VM de pruebas a la instalación real en el galerón.
 - **Disipador como mínimo; ventilador si va en caja cerrada.** La Pi opera con
   ambiente de 0 a 50 °C y empieza a perder rendimiento a 80 °C en el SoC; el galerón
   es caluroso.
-- **microSD de marca (A1/A2).** Como no se graba video, se escribe poco en ella.
+- **microSD de marca (A1/A2).** Con cámaras reales no se graba y se escribe poco; en modo `sim` se graba la última hora (~22 GB al día): para uso continuo, un USB o SSD.
 
 ## 2. MediaMTX (arm64)
 
@@ -91,11 +91,15 @@ a MediaMTX, aplica el firewall e instala el servicio de la app.
 | Comprobación | Comando / acción | Resultado esperado |
 |---|---|---|
 | Servicios | `systemctl is-active mediamtx camara-web` | `active` ×2 |
-| Puertos | `sudo ss -tlnp` | 8080 abierto; 8889, 8554, 9997 solo en `127.0.0.1`; sin 9996 |
+| Puertos | `sudo ss -tlnp` | 8080 abierto; 8889, 8554, 9997 y 9996 (solo `sim`) solo en `127.0.0.1` |
 | Cámaras | `curl -s 127.0.0.1:8080/api/camaras` | `"mediamtx": true` |
 | Navegador | `http://192.168.10.x:8080` desde la LAN | 4 recuadros "En vivo" |
 | Remoto | `http://<ip-tailscale>:8080` | Igual que en la LAN |
-| Sin grabación | `ls /var/lib/mediamtx/recordings` | No existe o vacío |
+| Grabación (`sim`) | `sudo find /var/lib/mediamtx/grabaciones -name '*.mp4' -mmin +66` | Vacío (nada de más de 1 h) |
+| Temperatura (`sim`) | `cat /run/galeron/estado.json` | 4 zonas, hora reciente |
+
+**Demostración:** `echo 31 | sudo tee /run/galeron/w1/forzar_2` calienta la zona 2 y
+`sudo touch /run/galeron/w1/fallar_4` hace fallar el sensor 4; se deshace borrando el archivo.
 
 **Prueba de 24 horas** con las 4 cámaras abiertas: revisar cada tanto `htop`,
 `vcgencmd measure_temp` (por debajo de 80 °C) y `vcgencmd get_throttled` (debe dar

@@ -4,7 +4,9 @@ Estado al 5 de diciembre de 2026 · Repositorio: `Alejandro220106/WEB_APP_Camera
 
 ## 1. Qué es
 
-Aplicación web que muestra **en vivo** las 4 cámaras del galerón. **No graba nada**: solo transmite.
+Aplicación web con las 4 cámaras del galerón **en vivo**, la temperatura de 4 zonas y la última
+hora grabada (solo en modo de pruebas; con cámaras reales no se graba). Interfaz de tres pestañas
+con letra grande para el dueño; las secciones siguientes recogen la historia anterior.
 Se ve desde la red local (LAN), desde la app de escritorio de Windows y, desde el 5/12, desde
 **cualquier celular por internet** con usuario y contraseña.
 
@@ -108,5 +110,5 @@ MediaMTX ── video WebRTC (ICE 8189) ──► navegador en la LAN
 | 11 | Corte de internet | Desconectar el router 1–2 min | La LAN sigue; Funnel vuelve solo |
 | 12 | Login | Contraseña incorrecta 5 veces; reiniciar la Pi | Bloqueo de 15 min; la sesión sigue tras el reinicio |
 | 13 | Celulares | Android (giro y zoom) y iPhone (zoom; giro a mano) | Vistas vertical y horizontal correctas |
-| 14 | Sin grabación | `ls /var/lib/mediamtx/recordings` | No existe o está vacío |
+| 14 | Grabado | Pestaña Grabado, "15 min"; reiniciar MediaMTX y repetir | Reproduce; avisa si no hay video |
 | 15 | Monitoreo | Uptime Kuma contra `/api/salud` | 200 con todo bien, 503 si cae MediaMTX |
