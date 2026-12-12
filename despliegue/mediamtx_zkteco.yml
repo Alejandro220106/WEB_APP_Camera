@@ -82,6 +82,6 @@ hlsVariant: lowLatency
 hlsSegmentDuration: 1s
 hlsPartDuration: 200ms
 hlsSegmentCount: 7          # mínimo que exige LL-HLS
-hlsAlwaysRemux: yes        # siempre listo: a demanda, la primera lista traía huecos y tardaba ~18 s
+hlsAlwaysRemux: no          # solo empaqueta mientras alguien mira (ahorra CPU)
 hlsAllowOrigin: ''          # sin CORS: los pide la misma app, mismo origen
 hlsTrustedProxies: [127.0.0.1]
