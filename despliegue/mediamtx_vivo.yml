@@ -1,4 +1,4 @@
-# mediamtx_vivo.yml — MediaMTX para la VM de pruebas: SOLO TRANSMISIÓN EN VIVO.
+# mediamtx_vivo.yml — MediaMTX de pruebas: en vivo + grabación de la última hora.
 # 4 cámaras simuladas (cam1..cam4) generadas con ffmpeg. Para la Raspberry Pi
 # real con las ZKTeco se usa mediamtx_zkteco.yml.
 #
@@ -36,11 +36,19 @@ moq: no          # v1.21 lo trae encendido por defecto (puertos 8892/8893)
 metrics: no
 pprof: no
 
-# --- SIN grabación ni reproducción ---------------------------------------------
-# Requisito del proyecto: el sistema solo transmite en vivo, nunca guarda video.
-playback: no
+# --- Grabación (NVR simulado): solo la última hora --------------------------------
+# Un archivo por minuto y por cámara. MediaMTX borra lo de más de 1 h; además
+# galeron-limpieza.timer aplica un tope por edad y por tamaño.
+# Con las 4 cámaras simuladas son unos 0.9 GB por hora (22 GB escritos al día).
+playback: yes
+playbackAddress: 127.0.0.1:9996   # solo local: la app exige login y hace de proxy
 pathDefaults:
-  record: no
+  record: yes
+  recordPath: /var/lib/mediamtx/grabaciones/%path/%s-%f
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 1m
+  recordDeleteAfter: 1h
 
 # --- API de control: solo local (la usa /api/camaras para el estado) ----------
 api: yes
@@ -56,7 +64,8 @@ authInternalUsers:
       - action: publish
       - action: read
       - action: api
-  # Desde cualquier otro origen: nada. (Sin "playback": no hay nada grabado.)
+      - action: playback
+  # Desde cualquier otro origen: nada.
 
 # --- Cámaras simuladas: MediaMTX lanza un ffmpeg por cámara y lo reinicia si cae
 paths:
