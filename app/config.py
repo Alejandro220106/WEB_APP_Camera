@@ -36,6 +36,9 @@ class Configuracion(BaseSettings):
     # Servidor LL-HLS (acceso desde internet). También solo local.
     mediamtx_hls_url: str = "http://127.0.0.1:8888"
 
+    # Reproducción de lo grabado. También solo local.
+    mediamtx_playback_url: str = "http://127.0.0.1:9996"
+
     # Tiempo máximo (segundos) para esperar a MediaMTX. Si no responde en ese
     # lapso se devuelve un error claro y el navegador reintenta por su cuenta.
     tiempo_espera: float = Field(default=5.0, gt=0, le=30)

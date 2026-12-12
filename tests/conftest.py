@@ -15,6 +15,7 @@ from app.main import crear_aplicacion
 WEBRTC = "http://mediamtx-falso:8889"
 API = "http://mediamtx-falso:9997"
 HLS = "http://mediamtx-falso:8888"
+PLAYBACK = "http://mediamtx-falso:9996"
 
 
 @pytest.fixture
@@ -23,6 +24,7 @@ def mediamtx(monkeypatch):
     monkeypatch.setenv("GALERON_MEDIAMTX_WEBRTC_URL", WEBRTC)
     monkeypatch.setenv("GALERON_MEDIAMTX_API_URL", API)
     monkeypatch.setenv("GALERON_MEDIAMTX_HLS_URL", HLS)
+    monkeypatch.setenv("GALERON_MEDIAMTX_PLAYBACK_URL", PLAYBACK)
     # Las pruebas del proxy no tratan del login (ver test_sesion.py).
     monkeypatch.setenv("GALERON_LOGIN_ACTIVO", "false")
     # La configuración está en caché (lru_cache): se limpia para que lea
