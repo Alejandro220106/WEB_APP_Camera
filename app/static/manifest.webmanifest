@@ -1,0 +1,12 @@
+{
+  "name": "Galerón en vivo",
+  "short_name": "Galerón",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "icons": [
+    { "src": "/static/icono/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icono/icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

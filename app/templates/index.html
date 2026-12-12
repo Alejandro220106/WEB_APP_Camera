@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Para "Agregar a la pantalla de inicio": abre como una app, con su icono. #}
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/static/icono/icono-180.png">
+  <meta name="theme-color" content="#0e1116">
   <title>{{ titulo }}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/estilos.css') }}">
 </head>
