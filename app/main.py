@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import sesion
 from app.config import obtener_configuracion
-from app.rutas import hls, paginas, salud, whep
+from app.rutas import hls, paginas, salud, temperatura, whep
 
 # Formato simple, una línea por evento: journald ya agrega fecha, equipo y servicio.
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -82,6 +82,7 @@ def crear_aplicacion() -> FastAPI:
     aplicacion.include_router(salud.router)
     aplicacion.include_router(whep.router)
     aplicacion.include_router(hls.router)
+    aplicacion.include_router(temperatura.router)
     return aplicacion
 
 

@@ -51,6 +51,9 @@ class Configuracion(BaseSettings):
         "cam4": "Cámara 4",
     }
 
+    # Archivo que escribe el servicio de temperatura (en RAM, no gasta la microSD).
+    estado_temperatura: str = "/run/galeron/estado.json"
+
     # --- Inicio de sesión (obligatorio al publicar en internet) --------------------
     login_activo: bool = True
     usuario: str = "pollera"
