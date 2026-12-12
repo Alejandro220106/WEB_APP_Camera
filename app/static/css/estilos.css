@@ -172,6 +172,120 @@ body { display: flex; flex-direction: column; }
   .en-vivo::before { animation: none; }
 }
 
+/* --- Estructura: contenido que desliza y menú siempre abajo -----------------
+   "dvh" descuenta las barras del navegador del celular. */
+body.app { height: 100dvh; overflow: hidden; font-size: 18px; }
+.vista {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--espacio);
+  padding: var(--espacio) calc(var(--espacio) * 1.5);
+}
+[hidden] { display: none !important; }
+.vista h1, .vista h2, .vista p { margin: 0; }
+.vista h2 { font-size: 1.25rem; }
+.ico { width: 28px; height: 28px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.boton {
+  min-height: 56px; flex: none; padding: 0 var(--espacio);
+  font: inherit; font-size: 1.25rem; font-weight: 700; color: var(--texto);
+  background: transparent; border: 2px solid #6b7484; border-radius: 14px; cursor: pointer;
+}
+.boton[aria-pressed="true"] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.boton--primario { background: var(--texto); border-color: var(--texto); color: var(--fondo); }
+
+/* --- Colores de estado: rojo falla, ámbar calor, verde bien, gris sin datos -- */
+.bien { background: #0f3d24; color: #d8ffe8; border-color: #2f9e63; }
+.calor { background: #4a2f00; color: #ffe3a8; border-color: #f5a524; }
+.falla { background: #4d1215; color: #ffd6d8; border-color: #e5484d; }
+.sin-datos { background: #2a303b; color: #e6e9ef; border-color: #6b7484; }
+
+.aviso {
+  display: flex; align-items: center; gap: var(--espacio); flex: none;
+  padding: var(--espacio) calc(var(--espacio) * 1.5); border-radius: 14px;
+  font-size: 1.25rem; font-weight: 700; white-space: pre-line;
+}
+
+/* --- Cámaras: en celular, en columna y se achican para que todo quepa ------- */
+.mosaico { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--espacio); position: relative; }
+.camara {
+  position: relative; display: flex; flex: 1 1 0; min-height: 110px;
+  max-height: calc(100vw * 9 / 16); background: #000; border-radius: 12px; overflow: hidden; cursor: pointer;
+}
+.camara--oculta { display: none; }
+.camara__video { width: 100%; height: 100%; object-fit: contain; }
+.camara__barra {
+  position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between;
+  padding: 4px calc(var(--espacio) * 1.5); background: rgb(0 0 0 / 0.72); font-weight: 700;
+}
+.camara__barra h2 { font-size: 1.125rem; }
+/* Si no está en vivo, se tapa el video: nada viejo parece actual. */
+.camara:not([data-estado="en-vivo"]) video { visibility: hidden; }
+.camara:not([data-estado="en-vivo"]) .camara__barra {
+  inset: 0; flex-direction: column; justify-content: center; align-items: center; font-size: 1.5rem;
+}
+
+/* Computadora y .exe: las 4 en cuadrícula. */
+body:not(.celular) .mosaico { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+body:not(.celular) .camara { max-height: none; min-height: 0; }
+
+/* --- Cámara ampliada: ocupa todo y se ocultan el aviso y el menú ----------- */
+body.ampliada .aviso, body.ampliada .menu, body.ampliada #par { display: none; }
+body.ampliada .mosaico { display: flex; }
+body.ampliada .camara { display: none; }
+body.ampliada .camara--ampliada { display: flex; max-height: none; cursor: default; }
+.camara--ampliada .camara__video { touch-action: none; transform-origin: 0 0; }
+.mosaico:fullscreen { background: #000; }
+.volver { position: absolute; top: var(--espacio); left: var(--espacio); z-index: 1; background: rgb(14 17 22 / 0.88); }
+
+/* --- Temperatura ------------------------------------------------------------ */
+#vista-temperatura, #vista-grabado { width: 100%; max-width: 640px; margin: 0 auto; }
+.cab { display: flex; justify-content: space-between; align-items: center; font-size: 1.25rem; font-weight: 700; }
+.cab h1 { font-size: 1.25rem; }
+.nota { color: #c3cad6; }
+.zonas { flex: 1; display: flex; flex-direction: column; gap: var(--espacio); }
+.zona {
+  flex: 1 0 auto; display: flex; justify-content: space-between; align-items: center;
+  padding: var(--espacio) calc(var(--espacio) * 2); border: 2px solid; border-radius: 14px;
+}
+.zona.normal { background: var(--superficie); border-color: var(--borde); }
+.zona__estado { font-weight: 700; }
+.zona__temp { font-size: 3.5rem; font-weight: 800; line-height: 1.1; }
+
+/* --- Grabado ---------------------------------------------------------------- */
+.grabado {
+  position: relative; flex: none; aspect-ratio: 16 / 9; width: 100%; max-height: 34dvh;
+  background: #000; border: 4px solid #3b82f6; border-radius: 12px; overflow: hidden;
+}
+.grabado video { width: 100%; height: 100%; object-fit: contain; }
+.grabado__mensaje { position: absolute; inset: 0 0 32px; display: grid; place-items: center; text-align: center; font-size: 1.25rem; font-weight: 700; }
+.grabado__tocar { position: absolute; inset: 25% 20%; background: #1d4ed8; }
+.grabado__rotulo { position: absolute; inset: auto 0 0 0; padding: 2px 12px; background: #0b2a5c; font-weight: 700; }
+.rejilla { display: grid; gap: var(--espacio); flex: none; }
+.rejilla--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rejilla--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* --- Menú inferior ----------------------------------------------------------- */
+.menu {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
+  flex: none; padding: var(--espacio) 4px; border-top: 2px solid var(--borde);
+}
+.menu button {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 68px; font: inherit; font-weight: 700; color: #c3cad6; background: none; border: 0; border-radius: 14px; cursor: pointer;
+}
+.menu button[aria-current="page"] { background: var(--texto); color: var(--fondo); }
+.marca { position: absolute; top: 4px; right: 8px; width: 26px; height: 26px; border-radius: 999px; background: #f5a524; color: #1c1204; line-height: 26px; }
+
+/* Celular acostado (poco alto): cámaras lado a lado y menú compacto. */
+@media (max-height: 500px) {
+  body.celular .mosaico { flex-direction: row; }
+  body.celular .camara { max-height: none; min-height: 0; }
+  body.celular .menu { padding: 2px 4px; }
+  body.celular .menu button { flex-direction: row; min-height: 48px; }
+  body.celular .aviso { font-size: 1.125rem; padding-block: 2px; }
+  body.celular #par { min-height: 48px; }
+}
+
 /* --- Pantalla de inicio de sesión (diseño A: tarjeta centrada) ---------------- */
 .acceso { min-height: 100dvh; display: grid; place-items: center; padding: calc(var(--espacio) * 2); }
 .acceso__caja { width: min(100%, 360px); display: grid; gap: calc(var(--espacio) * 2); }

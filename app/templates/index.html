@@ -6,48 +6,83 @@
   <title>{{ titulo }}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/estilos.css') }}">
 </head>
-<body>
-  <header class="encabezado">
-    <h1>{{ titulo }}</h1>
-    <div class="encabezado__info">
-      <span class="en-vivo" aria-label="Transmisión en vivo">EN VIVO</span>
-      <time id="reloj" class="reloj">--:--:--</time>
-      {# Solo con login activo (acceso por internet). POST: un enlace GET
-         permitiría cerrar la sesión de alguien con una simple imagen. #}
-      {% if login_activo %}
-      <form method="post" action="/logout"><button class="salir" type="submit">Salir</button></form>
-      {% endif %}
+{# Diseño C1 (letras grandes): tres vistas y un menú fijo abajo. Pensado para
+   que lo use el dueño sin ayuda: textos grandes y trato de usted. #}
+<body class="app" data-vista="camaras">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></symbol>
+    <symbol id="i-temp" viewBox="0 0 24 24"><path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v8"/></symbol>
+    <symbol id="i-antes" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 3v5h5"/><path d="M12 8v4l3 2"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4"/><path d="M12 17.5v.5"/></symbol>
+  </svg>
+
+  <main class="vista" id="vista-camaras">
+    <div class="aviso sin-datos" id="aviso" role="status">
+      <svg class="ico" aria-hidden="true"><use href="#i-alerta"/></svg>
+      <span id="aviso-texto">Buscando la temperatura…</span>
     </div>
-  </header>
-
-  <main class="mosaico">
-    {# Regreso al mosaico: solo aparece con una cámara ampliada. Va posicionado
-       sobre el video, así que no ocupa una celda de la cuadrícula. #}
-    <button id="volver" class="volver" type="button" title="Volver al mosaico (Esc)" hidden>
-      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16">
-        <path fill="currentColor" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z"/>
-      </svg>
-      Ver las 4
-    </button>
-
-    {# Un recuadro por cámara. data-cam lo usa el JavaScript para conectarse.
-       tabindex="0": también se puede ampliar con el teclado (Tab + Enter). #}
-    {% for cam, nombre in camaras.items() %}
-    <section class="camara" data-cam="{{ cam }}" tabindex="0">
-      <video class="camara__video" muted autoplay playsinline
-             aria-label="Video en vivo de {{ nombre }}"></video>
-      <div class="camara__barra">
-        <h2 class="camara__nombre">{{ nombre }}</h2>
-        <span class="camara__estado" data-estado="conectando" role="status">Conectando…</span>
-      </div>
-    </section>
-    {% endfor %}
+    <div class="mosaico">
+      <button id="volver" class="volver boton" type="button" hidden>✕ Cerrar</button>
+      {% for cam, nombre in camaras.items() %}
+      <section class="camara" data-cam="{{ cam }}" data-estado="conectando" tabindex="0">
+        <video class="camara__video" muted autoplay playsinline
+               aria-label="Video en vivo de {{ nombre }}"></video>
+        <div class="camara__barra">
+          <h2 class="camara__nombre">{{ nombre }}</h2>
+          <span class="camara__estado" role="status">Conectando…</span>
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+    <button id="par" class="boton" type="button">Ver cámaras 3 y 4</button>
   </main>
 
-  {# "defer": los scripts corren cuando el HTML ya está listo, sin bloquear el dibujo. #}
-  <script src="{{ url_for('static', path='js/whep.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/cliente_hls.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/mosaico.js') }}" defer></script>
-  <script src="{{ url_for('static', path='js/zoom.js') }}" defer></script>
+  <main class="vista" id="vista-temperatura" hidden>
+    <header class="cab"><h1>Temperatura</h1><time id="hora-dato"></time></header>
+    <p class="nota" id="nota-prueba" hidden>Datos de prueba (sensores simulados)</p>
+    <div class="zonas">
+      {% for zona in range(1, 5) %}
+      <section class="zona sin-datos" data-zona="{{ zona }}">
+        <div><h2>Zona {{ zona }}</h2><p class="zona__estado">Sin datos</p>
+          <p class="zona__ventilador"></p></div>
+        <p class="zona__temp">--</p>
+      </section>
+      {% endfor %}
+    </div>
+  </main>
+
+  <main class="vista" id="vista-grabado" hidden>
+    <div class="grabado">
+      <video id="grabado-video" muted playsinline aria-label="Video grabado"></video>
+      <p class="grabado__mensaje" id="grabado-mensaje">Escoja hace cuánto</p>
+      <button class="boton grabado__tocar" id="grabado-tocar" type="button" hidden>Toque para ver</button>
+      <p class="grabado__rotulo" id="grabado-rotulo">GRABADO</p>
+    </div>
+    <h2>¿Cuál cámara?</h2>
+    <div class="rejilla rejilla--4" id="grabado-camaras">
+      {% for cam, nombre in camaras.items() %}
+      <button class="boton" type="button" data-cam="{{ cam }}" aria-label="{{ nombre }}"
+              aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ loop.index }}</button>
+      {% endfor %}
+    </div>
+    <h2>¿Hace cuánto?</h2>
+    <div class="rejilla rejilla--3" id="grabado-tiempos">
+      {% for minutos in (2, 5, 10, 15, 30, 45) %}
+      <button class="boton" type="button" data-minutos="{{ minutos }}" aria-pressed="false">{{ minutos }} min</button>
+      {% endfor %}
+    </div>
+    <button class="boton boton--primario" id="ver-vivo" type="button">Ver en vivo</button>
+  </main>
+
+  <nav class="menu" aria-label="Secciones">
+    <button type="button" data-ir="camaras" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg>Cámaras</button>
+    <button type="button" data-ir="temperatura"><svg class="ico" aria-hidden="true"><use href="#i-temp"/></svg>Temperatura<b class="marca" id="marca" hidden>!</b></button>
+    <button type="button" data-ir="grabado"><svg class="ico" aria-hidden="true"><use href="#i-antes"/></svg>Grabado</button>
+  </nav>
+
+  {# "defer": corren en este orden cuando el HTML ya está listo. #}
+  {% for script in ('whep', 'cliente_hls', 'mosaico', 'zoom', 'temperatura', 'grabado', 'vistas') %}
+  <script src="{{ url_for('static', path='js/' ~ script ~ '.js') }}" defer></script>
+  {% endfor %}
 </body>
 </html>
